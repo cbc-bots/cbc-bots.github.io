@@ -17,6 +17,7 @@
     lastTriggerEl: null,
     orbitSpeedTarget: data.stages[3].speed,
     orbitSpeedCurrent: data.stages[3].speed,
+    scene3d: null,
     pointer: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5, active: false }
   };
 
@@ -146,6 +147,10 @@
     const stage = data.stages[idx];
     if (!stage) return;
     state.orbitSpeedTarget = stage.speed;
+    if (state.scene3d) {
+      state.scene3d.setOrbitSpeed(stage.speed, stage.glow);
+      if (!immediate) state.scene3d.triggerPulse();
+    }
 
     $$(".stage-node").forEach((node, i) => {
       const active = i === idx;
@@ -480,6 +485,7 @@
 
     document.body.classList.add("is-drawer-open");
     state.activeDrawer = name;
+    if (state.scene3d) state.scene3d.setDrawerOpen(true);
 
     $$("[data-open-drawer]").forEach((btn) => {
       if (btn.hasAttribute("aria-expanded")) {
@@ -507,6 +513,7 @@
 
     document.body.classList.remove("is-drawer-open");
     state.activeDrawer = null;
+    if (state.scene3d) state.scene3d.setDrawerOpen(false);
     state.readingEssayId = null;
     syncThoughtsView();
 
@@ -801,8 +808,19 @@
   }
 
   /* ------------------------------------------------------------------------
-     Bootstrap
+     Bootstrap (Init WebGL 3D Scene first; fallback to Canvas 2D if unavailable)
      ------------------------------------------------------------------------ */
+  if (window.HorizonScene3D) {
+    state.scene3d = window.HorizonScene3D.init({
+      canvas: $("#horizon-3d-canvas"),
+      reducedMotion,
+      onInteract: (message) => showToast(message)
+    });
+    if (state.scene3d) {
+      document.body.classList.add("has-webgl-3d");
+    }
+  }
+
   initProfileAndClock();
   renderStages();
   renderSocials();
@@ -812,5 +830,7 @@
   bindThoughtsEvents();
   initDrawers();
   initPointerPhysics();
-  initGravityCanvas();
+  if (!state.scene3d) {
+    initGravityCanvas();
+  }
 })();

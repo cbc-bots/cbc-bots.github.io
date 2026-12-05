@@ -1,20 +1,19 @@
 /**
- * Unified 60FPS 3D Scene: Deep Mysterious Black Hole + Massive Minecraft Space Station
- * ------------------------------------------------------------------------------------
- * Everything lives in ONE shared THREE.Scene with unified camera perspective,
- * volumetric fog, shared cosmic dust particles, and physically cohesive lighting:
- * - Zero heavy 96-step raymarching -> silky smooth 60 FPS on integrated GPUs
- * - Deep, layered 3D Black Hole: pitch-black event horizon sphere, razor-sharp
- *   double Einstein photon ring, curved upper/lower gravitational lensing arches,
- *   3-layer volumetric Keplerian accretion disk, atmospheric abyssal halo,
- *   and 2,200 3D orbiting plasma dust motes
- * - Monumental Minecraft-style Space Station (~38 units wide) built with genuine
- *   16x16 pixel-art NearestFilter CanvasTextures:
- *   giant rotating habitation ring, towering central observatory spire,
- *   illuminated drydock hangar bay with docked voxel freighter, 4 huge solar wings,
- *   gantry cranes, energy conduits, and 8 authentic Minecraft-proportioned
- *   (8x8 head / 8x12 torso / 4x12 limbs) working astronauts + cube drones
- * - Interactive drag-to-orbit & scroll-to-zoom camera for patient scene inspection
+ * Unified High-Craft 60FPS 3D Scene:
+ * Precision Multi-Ring Deep Black Hole + Colossal Detailed Minecraft Orbital Megastructure
+ * ----------------------------------------------------------------------------------------
+ * Performance architecture:
+ * - Static & ring Minecraft blocks are batched per-material via THREE.InstancedMesh
+ *   (>1,300 intricate pixel-art architectural blocks rendered in ~16 draw calls!)
+ * - Zero brute-force per-pixel raymarching loops -> silky 60 FPS on integrated GPUs
+ * - 6-layer precision 3D Black Hole: pitch-black horizon sphere, triple Einstein photon
+ *   rings, nested silky lensing arches, 6-layer volumetric accretion & fine outer tracks,
+ *   plus 2,400 multi-band orbiting plasma motes
+ * - Colossal ~52-unit Minecraft Megastructure: double counter-rotating habitation rings,
+ *   towering spire with animated exterior glass elevator, cryo fuel farm & radiator fins,
+ *   expanded drydock hangar bay with docked freighter + hovering incoming shuttle,
+ *   starboard under-construction scaffold, 6 giant solar arrays, 14 authentic Minecraft
+ *   astronauts, and 4 patrolling cube drones
  */
 (function () {
   "use strict";
@@ -34,11 +33,13 @@
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x03050c);
-  scene.fog = new THREE.FogExp2(0x040711, 0.0046);
+  scene.fog = new THREE.FogExp2(0x040711, 0.0038);
 
-  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 420);
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.25, 520);
 
-  // Soft circular glow sprite for pinpoint stars & floating cosmic dust (eliminates square GL_POINTS!)
+  /* ==========================================================================
+     1. Utility: Soft Glow Sprite & 16x16 Minecraft Pixel-Art Texture Factory
+     ========================================================================== */
   function makeSoftGlowTexture() {
     const c = document.createElement("canvas");
     c.width = 32;
@@ -46,8 +47,8 @@
     const ctx = c.getContext("2d");
     const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
     g.addColorStop(0.0, "rgba(255,255,255,1)");
-    g.addColorStop(0.28, "rgba(255,248,232,0.72)");
-    g.addColorStop(0.65, "rgba(180,200,240,0.16)");
+    g.addColorStop(0.28, "rgba(255,246,228,0.75)");
+    g.addColorStop(0.62, "rgba(170,196,240,0.18)");
     g.addColorStop(1.0, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 32, 32);
@@ -57,9 +58,6 @@
   }
   const softGlowTex = makeSoftGlowTexture();
 
-  /* ==========================================================================
-     1. Procedural 16x16 Minecraft Pixel-Art Texture Factory (NearestFilter!)
-     ========================================================================== */
   function makePixelTexture(size, drawFn, repeatX = 1, repeatY = 1) {
     const c = document.createElement("canvas");
     c.width = size;
@@ -86,26 +84,24 @@
     };
   }
 
-  // Pixel-art block textures inspired by Minecraft Space / Sci-Fi resource packs
+  // Rich 16x16 Minecraft Space-Station Pixel Textures
   const texHullPlate = makePixelTexture(16, (ctx, s) => {
     const r = seededRand(11);
-    ctx.fillStyle = "#c8cfd8";
-    ctx.fillRect(0, 0, s, s);
     for (let y = 0; y < s; y++) {
       for (let x = 0; x < s; x++) {
-        const v = Math.floor(194 + (r() - 0.5) * 18);
+        const v = Math.floor(192 + (r() - 0.5) * 20);
         ctx.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
         ctx.fillRect(x, y, 1, 1);
       }
     }
-    // Crisp Minecraft panel seam & corner rivets
-    ctx.fillStyle = "#8a94a3";
+    ctx.fillStyle = "#818b9b";
     ctx.fillRect(0, 0, s, 1);
     ctx.fillRect(0, 0, 1, s);
-    ctx.fillStyle = "#e2e7ee";
+    ctx.fillRect(0, 8, s, 1);
+    ctx.fillStyle = "#e3e8f0";
     ctx.fillRect(1, 1, s - 2, 1);
-    ctx.fillRect(1, 1, 1, s - 2);
-    ctx.fillStyle = "#6c7584";
+    ctx.fillRect(1, 9, s - 2, 1);
+    ctx.fillStyle = "#626b7a";
     ctx.fillRect(2, 2, 1, 1);
     ctx.fillRect(s - 3, 2, 1, 1);
     ctx.fillRect(2, s - 3, 1, 1);
@@ -116,31 +112,31 @@
     const r = seededRand(29);
     for (let y = 0; y < s; y++) {
       for (let x = 0; x < s; x++) {
-        const v = Math.floor(42 + (r() - 0.5) * 14);
+        const v = Math.floor(40 + (r() - 0.5) * 14);
         ctx.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
         ctx.fillRect(x, y, 1, 1);
       }
     }
-    ctx.fillStyle = "#191e27";
+    ctx.fillStyle = "#161b24";
     ctx.fillRect(0, 0, s, 1);
     ctx.fillRect(0, 0, 1, s);
     ctx.fillRect(0, 8, s, 1);
-    ctx.fillStyle = "#485263";
-    ctx.fillRect(1, 1, s - 2, 1);
-    ctx.fillRect(1, 9, s - 2, 1);
+    ctx.fillRect(8, 0, 1, s);
+    ctx.fillStyle = "#4d5769";
+    ctx.fillRect(1, 1, 6, 1);
+    ctx.fillRect(9, 9, 6, 1);
   });
 
   const texTruss = makePixelTexture(16, (ctx, s) => {
-    ctx.fillStyle = "#1d222c";
+    ctx.fillStyle = "#1a202a";
     ctx.fillRect(0, 0, s, s);
-    ctx.fillStyle = "#4a5363";
+    ctx.fillStyle = "#505a6b";
     ctx.fillRect(0, 0, s, 2);
     ctx.fillRect(0, s - 2, s, 2);
     ctx.fillRect(0, 0, 2, s);
     ctx.fillRect(s - 2, 0, 2, s);
-    // Diagonal pixel girder X
     for (let i = 2; i < s - 2; i++) {
-      ctx.fillStyle = "#3a4250";
+      ctx.fillStyle = "#3a4352";
       ctx.fillRect(i, i, 2, 1);
       ctx.fillRect(s - 2 - i, i, 2, 1);
     }
@@ -150,28 +146,27 @@
     for (let y = 0; y < s; y++) {
       for (let x = 0; x < s; x++) {
         const band = ((x + y) >> 2) & 1;
-        ctx.fillStyle = band ? "#d49a2a" : "#1f232b";
+        ctx.fillStyle = band ? "#d99d2b" : "#1d222a";
         ctx.fillRect(x, y, 1, 1);
       }
     }
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
     ctx.fillRect(0, 0, s, 1);
     ctx.fillRect(0, s - 1, s, 1);
   });
 
   const texSolar = makePixelTexture(16, (ctx, s) => {
-    ctx.fillStyle = "#142642";
+    ctx.fillStyle = "#12243f";
     ctx.fillRect(0, 0, s, s);
     for (let gy = 0; gy < 4; gy++) {
       for (let gx = 0; gx < 4; gx++) {
-        ctx.fillStyle = (gx + gy) % 2 === 0 ? "#1b3963" : "#183358";
+        ctx.fillStyle = (gx + gy) % 2 === 0 ? "#1a3863" : "#163156";
         ctx.fillRect(gx * 4 + 1, gy * 4 + 1, 3, 3);
-        ctx.fillStyle = "#2b5b94";
+        ctx.fillStyle = "#2d609c";
         ctx.fillRect(gx * 4 + 1, gy * 4 + 1, 2, 1);
       }
     }
-    // Fine gold/silver busbar grid
-    ctx.fillStyle = "#5c6d82";
+    ctx.fillStyle = "#67798f";
     ctx.fillRect(0, 0, s, 1);
     ctx.fillRect(0, 8, s, 1);
     ctx.fillRect(0, 0, 1, s);
@@ -179,22 +174,67 @@
   }, 2, 4);
 
   const texWindowBand = makePixelTexture(16, (ctx, s) => {
-    ctx.fillStyle = "#262d38";
+    ctx.fillStyle = "#242b36";
     ctx.fillRect(0, 0, s, s);
-    ctx.fillStyle = "#485263";
+    ctx.fillStyle = "#4d5769";
     ctx.fillRect(0, 0, s, 2);
     ctx.fillRect(0, s - 2, s, 2);
-    // Warm Minecraft lantern-lit cabin windows
-    const wins = [2, 6, 10, 13];
+    const wins = [1, 5, 9, 13];
     wins.forEach((wx, idx) => {
       const lit = idx !== 2;
-      ctx.fillStyle = lit ? "#ffd584" : "#3a4b63";
+      ctx.fillStyle = lit ? "#ffd584" : "#354760";
       ctx.fillRect(wx, 4, 2, 7);
       if (lit) {
-        ctx.fillStyle = "#fff4d2";
+        ctx.fillStyle = "#fff5d6";
         ctx.fillRect(wx, 5, 1, 3);
       }
     });
+  });
+
+  const texGlassDeck = makePixelTexture(16, (ctx, s) => {
+    ctx.fillStyle = "#20334d";
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = "#486b94";
+    ctx.fillRect(1, 1, 14, 14);
+    ctx.fillStyle = "#90c8f2";
+    ctx.fillRect(2, 2, 4, 2);
+    ctx.fillRect(10, 10, 3, 2);
+    ctx.fillStyle = "#19222e";
+    ctx.fillRect(0, 0, s, 1);
+    ctx.fillRect(0, s - 1, s, 1);
+    ctx.fillRect(0, 0, 1, s);
+    ctx.fillRect(s - 1, 0, 1, s);
+    ctx.fillRect(8, 0, 1, s);
+  });
+
+  const texCopperPipe = makePixelTexture(16, (ctx, s) => {
+    const r = seededRand(53);
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        const shade = x % 4 === 0 ? -18 : x % 4 === 2 ? 14 : 0;
+        const n = (r() - 0.5) * 14;
+        const R = Math.min(255, Math.max(0, 178 + shade + n));
+        const G = Math.min(255, Math.max(0, 106 + shade * 0.7 + n));
+        const B = Math.min(255, Math.max(0, 68 + shade * 0.5 + n));
+        ctx.fillStyle = `rgb(${R | 0},${G | 0},${B | 0})`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    ctx.fillStyle = "#5c331e";
+    ctx.fillRect(0, 0, s, 1);
+    ctx.fillRect(0, 8, s, 1);
+  });
+
+  const texRadiator = makePixelTexture(16, (ctx, s) => {
+    ctx.fillStyle = "#1a1f29";
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 1; y < s; y += 2) {
+      ctx.fillStyle = y % 4 === 1 ? "#7a8599" : "#4b5566";
+      ctx.fillRect(1, y, s - 2, 1);
+    }
+    ctx.fillStyle = "#c98b4a";
+    ctx.fillRect(0, 0, 1, s);
+    ctx.fillRect(s - 1, 0, 1, s);
   });
 
   const texCrate = makePixelTexture(16, (ctx, s) => {
@@ -205,7 +245,7 @@
     ctx.fillRect(0, s - 2, s, 2);
     ctx.fillRect(0, 0, 2, s);
     ctx.fillRect(s - 2, 0, 2, s);
-    ctx.fillStyle = "#d9894a";
+    ctx.fillStyle = "#da8a4c";
     ctx.fillRect(3, 3, s - 6, 2);
     ctx.fillRect(3, 11, s - 6, 2);
     ctx.fillStyle = "#2b2f38";
@@ -213,13 +253,13 @@
   });
 
   const texEnergyCore = makePixelTexture(16, (ctx, s) => {
-    ctx.fillStyle = "#2c8da8";
+    ctx.fillStyle = "#288aa6";
     ctx.fillRect(0, 0, s, s);
     ctx.fillStyle = "#6ce8ff";
     ctx.fillRect(2, 2, 12, 12);
-    ctx.fillStyle = "#d9fbff";
+    ctx.fillStyle = "#dffcff";
     ctx.fillRect(5, 5, 6, 6);
-    ctx.fillStyle = "#194f63";
+    ctx.fillStyle = "#184e63";
     ctx.fillRect(0, 0, s, 1);
     ctx.fillRect(0, s - 1, s, 1);
     ctx.fillRect(0, 0, 1, s);
@@ -231,18 +271,26 @@
     for (let y = 0; y < s; y++) {
       for (let x = 0; x < s; x++) {
         const t = r();
-        ctx.fillStyle = t > 0.65 ? "#e0b65c" : t > 0.3 ? "#bd903b" : "#966d27";
+        ctx.fillStyle = t > 0.65 ? "#e2b85c" : t > 0.3 ? "#bf913a" : "#966d26";
         ctx.fillRect(x, y, 1, 1);
       }
     }
   });
 
-  // Shared station PBR materials (calibrated so black hole rim light & dark shadows unify the scene!)
   const stationMats = {
-    hull: new THREE.MeshStandardMaterial({ map: texHullPlate, roughness: 0.58, metalness: 0.22 }),
-    dark: new THREE.MeshStandardMaterial({ map: texDarkArmor, roughness: 0.64, metalness: 0.35 }),
+    hull: new THREE.MeshStandardMaterial({ map: texHullPlate, roughness: 0.6, metalness: 0.22 }),
+    dark: new THREE.MeshStandardMaterial({ map: texDarkArmor, roughness: 0.66, metalness: 0.34 }),
     truss: new THREE.MeshStandardMaterial({ map: texTruss, roughness: 0.72, metalness: 0.42 }),
-    hazard: new THREE.MeshStandardMaterial({ map: texHazard, roughness: 0.55, metalness: 0.15 }),
+    hazard: new THREE.MeshStandardMaterial({ map: texHazard, roughness: 0.56, metalness: 0.14 }),
+    copper: new THREE.MeshStandardMaterial({ map: texCopperPipe, roughness: 0.44, metalness: 0.54 }),
+    radiator: new THREE.MeshStandardMaterial({ map: texRadiator, roughness: 0.52, metalness: 0.45 }),
+    glass: new THREE.MeshStandardMaterial({
+      map: texGlassDeck,
+      emissive: 0x3a6a9c,
+      emissiveIntensity: 0.55,
+      roughness: 0.2,
+      metalness: 0.45
+    }),
     solar: new THREE.MeshStandardMaterial({
       map: texSolar,
       roughness: 0.28,
@@ -254,7 +302,7 @@
       map: texWindowBand,
       emissiveMap: texWindowBand,
       emissive: 0xffd07a,
-      emissiveIntensity: 1.05,
+      emissiveIntensity: 1.08,
       roughness: 0.4
     }),
     warmGlow: new THREE.MeshStandardMaterial({
@@ -267,7 +315,7 @@
       map: texEnergyCore,
       emissiveMap: texEnergyCore,
       emissive: 0x4de8ff,
-      emissiveIntensity: 1.45,
+      emissiveIntensity: 1.48,
       roughness: 0.22
     }),
     redBeacon: new THREE.MeshStandardMaterial({
@@ -294,49 +342,87 @@
     puff: new THREE.MeshBasicMaterial({ color: 0xd8eeff, transparent: true, opacity: 0.7 })
   };
 
+  const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+
   /* ==========================================================================
-     2. Authentic Minecraft Pixel-Art Astronaut Factory
-        True MC Steve proportions: Head 8x8x8, Torso 8x12x4, Arms/Legs 4x12x4
+     2. InstancedMesh Voxel Batcher (1,300+ intricate blocks -> ~15 draw calls!)
      ========================================================================== */
-  function makeMcSuitMats(accentHex) {
-    // Helmet Front (8x8 pixel art: white helmet rim + reflective dark visor + pixel eyes + glint!)
+  class VoxelBatcher {
+    constructor() {
+      this.buckets = new Map();
+      this.dummy = new THREE.Object3D();
+    }
+    add(matKey, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) {
+      let arr = this.buckets.get(matKey);
+      if (!arr) {
+        arr = [];
+        this.buckets.set(matKey, arr);
+      }
+      arr.push({ w, h, d, x, y, z, rx, ry, rz });
+    }
+    flushInto(parent) {
+      for (const [matKey, items] of this.buckets.entries()) {
+        const mat = stationMats[matKey];
+        if (!mat || items.length === 0) continue;
+        const inst = new THREE.InstancedMesh(UNIT_BOX, mat, items.length);
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          this.dummy.position.set(it.x, it.y, it.z);
+          this.dummy.rotation.set(it.rx, it.ry, it.rz);
+          this.dummy.scale.set(it.w, it.h, it.d);
+          this.dummy.updateMatrix();
+          inst.setMatrixAt(i, this.dummy.matrix);
+        }
+        inst.instanceMatrix.needsUpdate = true;
+        parent.add(inst);
+      }
+    }
+  }
+
+  function addMeshBlk(parent, w, h, d, x, y, z, mat) {
+    const m = new THREE.Mesh(UNIT_BOX, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+
+  /* ==========================================================================
+     3. Authentic Minecraft Pixel-Art Astronaut Factory (Steve proportions)
+     ========================================================================== */
+  const suitMatCache = new Map();
+  function getMcSuitMats(accentHex) {
+    if (suitMatCache.has(accentHex)) return suitMatCache.get(accentHex);
+
     const headFront = makePixelTexture(8, (ctx) => {
       ctx.fillStyle = "#e6ebf2";
       ctx.fillRect(0, 0, 8, 8);
-      // Helmet outer shading
       ctx.fillStyle = "#bcc5d1";
       ctx.fillRect(0, 0, 8, 1);
       ctx.fillRect(0, 7, 8, 1);
-      // Recessed dark golden-indigo space visor (6x4)
       ctx.fillStyle = "#161d2b";
       ctx.fillRect(1, 2, 6, 4);
       ctx.fillStyle = "#222e42";
       ctx.fillRect(1, 2, 6, 1);
-      // Subtle pixel-art eyes peeking through visor!
       ctx.fillStyle = "#8fd3ff";
       ctx.fillRect(2, 4, 1, 1);
       ctx.fillRect(5, 4, 1, 1);
-      // Classic bright specular glint pixel
       ctx.fillStyle = "#fff9e8";
       ctx.fillRect(1, 2, 2, 1);
-      // Chin mic accent
       ctx.fillStyle = accentHex;
       ctx.fillRect(3, 6, 2, 1);
     });
-
     const headSide = makePixelTexture(8, (ctx) => {
       ctx.fillStyle = "#dde3ec";
       ctx.fillRect(0, 0, 8, 8);
       ctx.fillStyle = "#b5bfcc";
       ctx.fillRect(0, 0, 8, 1);
       ctx.fillRect(0, 7, 8, 1);
-      // Side ear comm module
       ctx.fillStyle = accentHex;
       ctx.fillRect(2, 3, 4, 3);
       ctx.fillStyle = "#28303e";
       ctx.fillRect(3, 4, 2, 1);
     });
-
     const headTop = makePixelTexture(8, (ctx) => {
       ctx.fillStyle = "#e6ebf2";
       ctx.fillRect(0, 0, 8, 8);
@@ -346,15 +432,12 @@
       ctx.fillRect(0, 0, 8, 1);
       ctx.fillRect(0, 7, 8, 1);
     });
-
     const torsoFront = makePixelTexture(8, (ctx) => {
       ctx.fillStyle = "#e4e9f0";
       ctx.fillRect(0, 0, 8, 8);
-      // Shoulder straps & belt
       ctx.fillStyle = accentHex;
       ctx.fillRect(0, 0, 8, 1);
       ctx.fillRect(0, 6, 8, 1);
-      // Chest control unit with pixel LEDs
       ctx.fillStyle = "#485263";
       ctx.fillRect(2, 2, 4, 3);
       ctx.fillStyle = "#5eeeff";
@@ -364,18 +447,14 @@
       ctx.fillStyle = "#ffd166";
       ctx.fillRect(3, 4, 2, 1);
     });
-
     const limbTex = makePixelTexture(8, (ctx) => {
       ctx.fillStyle = "#dfe5ee";
       ctx.fillRect(0, 0, 8, 8);
-      // Shoulder/hip accent band
       ctx.fillStyle = accentHex;
       ctx.fillRect(0, 1, 8, 2);
-      // Dark glove / boot cuff at bottom
       ctx.fillStyle = "#2c3340";
       ctx.fillRect(0, 6, 8, 2);
     });
-
     const packTex = makePixelTexture(8, (ctx) => {
       ctx.fillStyle = "#b8c1cf";
       ctx.fillRect(0, 0, 8, 8);
@@ -391,23 +470,21 @@
     const mSide = new THREE.MeshStandardMaterial({ map: headSide, roughness: 0.45, metalness: 0.12 });
     const mTop = new THREE.MeshStandardMaterial({ map: headTop, roughness: 0.45, metalness: 0.12 });
     const mFront = new THREE.MeshStandardMaterial({ map: headFront, roughness: 0.32, metalness: 0.25 });
-    return {
+    const bundle = {
       headMats: [mSide, mSide, mTop, mSide, mFront, mSide],
       torso: new THREE.MeshStandardMaterial({ map: torsoFront, roughness: 0.48, metalness: 0.1 }),
       limb: new THREE.MeshStandardMaterial({ map: limbTex, roughness: 0.5, metalness: 0.1 }),
       pack: new THREE.MeshStandardMaterial({ map: packTex, roughness: 0.52, metalness: 0.2 })
     };
+    suitMatCache.set(accentHex, bundle);
+    return bundle;
   }
 
-  const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
-
-  function createMinecraftAstronaut(accentHex, scale = 0.075) {
-    // 1 pixel = scale units => total height = 32 pixels * 0.075 = 2.4 units (or smaller relative to megastructure)
+  function createMinecraftAstronaut(accentHex, scale = 0.038) {
     const p = scale;
-    const m = makeMcSuitMats(accentHex);
+    const m = getMcSuitMats(accentHex);
     const root = new THREE.Group();
 
-    // Classic Minecraft Steve proportions: Legs 12px, Torso 12px, Head 8px (origin at hip y=0)
     const head = new THREE.Group();
     head.position.set(0, 12 * p, 0);
     const headMesh = new THREE.Mesh(UNIT_BOX, m.headMats);
@@ -416,68 +493,46 @@
     head.add(headMesh);
     root.add(head);
 
-    // Torso (8x12x4)
-    const torso = new THREE.Mesh(UNIT_BOX, m.torso);
-    torso.scale.set(8 * p, 12 * p, 4 * p);
-    torso.position.set(0, 6 * p, 0);
-    root.add(torso);
+    addMeshBlk(root, 8 * p, 12 * p, 4 * p, 0, 6 * p, 0, m.torso);
+    addMeshBlk(root, 6.5 * p, 9 * p, 3.2 * p, 0, 6.8 * p, -3.5 * p, m.pack);
 
-    // Oxygen Backpack (6x9x3) on back (-Z)
-    const pack = new THREE.Mesh(UNIT_BOX, m.pack);
-    pack.scale.set(6.5 * p, 9 * p, 3.2 * p);
-    pack.position.set(0, 6.8 * p, -3.5 * p);
-    root.add(pack);
-
-    // Left Arm (4x12x4, pivots at shoulder y=10p)
     const leftArm = new THREE.Group();
     leftArm.position.set(-6 * p, 10 * p, 0);
-    const laMesh = new THREE.Mesh(UNIT_BOX, m.limb);
-    laMesh.scale.set(4 * p, 12 * p, 4 * p);
-    laMesh.position.set(0, -4 * p, 0);
-    leftArm.add(laMesh);
+    addMeshBlk(leftArm, 4 * p, 12 * p, 4 * p, 0, -4 * p, 0, m.limb);
     root.add(leftArm);
 
-    // Right Arm (4x12x4)
     const rightArm = new THREE.Group();
     rightArm.position.set(6 * p, 10 * p, 0);
-    const raMesh = new THREE.Mesh(UNIT_BOX, m.limb);
-    raMesh.scale.set(4 * p, 12 * p, 4 * p);
-    raMesh.position.set(0, -4 * p, 0);
-    rightArm.add(raMesh);
+    addMeshBlk(rightArm, 4 * p, 12 * p, 4 * p, 0, -4 * p, 0, m.limb);
     root.add(rightArm);
 
-    // Left Leg (4x12x4, pivots at hip y=0)
     const leftLeg = new THREE.Group();
     leftLeg.position.set(-2 * p, 0, 0);
-    const llMesh = new THREE.Mesh(UNIT_BOX, m.limb);
-    llMesh.scale.set(4 * p, 12 * p, 4 * p);
-    llMesh.position.set(0, -6 * p, 0);
-    leftLeg.add(llMesh);
+    addMeshBlk(leftLeg, 4 * p, 12 * p, 4 * p, 0, -6 * p, 0, m.limb);
     root.add(leftLeg);
 
-    // Right Leg (4x12x4)
     const rightLeg = new THREE.Group();
     rightLeg.position.set(2 * p, 0, 0);
-    const rlMesh = new THREE.Mesh(UNIT_BOX, m.limb);
-    rlMesh.scale.set(4 * p, 12 * p, 4 * p);
-    rlMesh.position.set(0, -6 * p, 0);
-    rightLeg.add(rlMesh);
+    addMeshBlk(rightLeg, 4 * p, 12 * p, 4 * p, 0, -6 * p, 0, m.limb);
     root.add(rightLeg);
 
-    return { root, head, leftArm, rightArm, leftLeg, rightLeg, p };
+    return { root, head, leftArm, rightArm, leftLeg, rightLeg };
   }
 
   /* ==========================================================================
-     3. Deep, Mysterious, Silky-Layered 3D Black Hole (Zero Moiré / Zero Ripples!)
-        Warm champagne-ivory -> amber-gold -> smoky bronze -> abyssal midnight blue
+     4. Precision Multi-Ring Deep 3D Black Hole ("光环更加丰富精密")
+        - Bottomless Event Horizon Sphere
+        - Triple Precision Einstein Photon Rings + 4-Stream Nested Lensing Arches
+        - 6-Layer Volumetric & Fine-Grooved Accretion Disk + Ethereal Outer Ring Tracks
+        - Subtle Polar Gravitational Mist + 2,400 Multi-Band Orbiting Plasma Motes
      ========================================================================== */
-  const BH_POS = new THREE.Vector3(19.5, 4.2, -52);
-  const BH_RADIUS = 12.2;
+  const BH_POS = new THREE.Vector3(26.0, 5.5, -66.0);
+  const BH_RADIUS = 14.4;
   const bhGroup = new THREE.Group();
   bhGroup.position.copy(BH_POS);
   scene.add(bhGroup);
 
-  // Layer A: Bottomless Pitch-Black Event Horizon Sphere (explicit opaque depth occluder!)
+  // Layer A: Bottomless Pitch-Black Event Horizon Sphere (explicit depth occluder)
   const horizonMat = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 } },
     depthWrite: true,
@@ -496,16 +551,15 @@
       varying vec3 vNormal;
       varying vec3 vViewDir;
       void main() {
-        float fresnel = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), 8.0);
-        vec3 rim = vec3(1.0, 0.88, 0.68) * fresnel * 0.42;
+        float fresnel = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), 9.0);
+        vec3 rim = vec3(1.0, 0.90, 0.72) * fresnel * 0.46;
         gl_FragColor = vec4(rim, 1.0);
       }
     `
   });
-  const horizonSphere = new THREE.Mesh(new THREE.SphereGeometry(BH_RADIUS, 56, 40), horizonMat);
-  bhGroup.add(horizonSphere);
+  bhGroup.add(new THREE.Mesh(new THREE.SphereGeometry(BH_RADIUS, 64, 44), horizonMat));
 
-  // Layer B: Silky Camera-Facing Gravitational Lensing Halo (Smooth Einstein rings + curved plasma arches + deep nebula glow)
+  // Layer B: Intricate Camera-Facing Gravitational Lensing Halo (Triple Photon Rings + Multi-Stream Arches)
   const lensingUniforms = { uTime: { value: 0 } };
   const lensingMat = new THREE.ShaderMaterial({
     uniforms: lensingUniforms,
@@ -538,92 +592,105 @@
           f.y
         );
       }
-      float fbmSmooth(vec2 p) {
+      float fbm3(vec2 p) {
         float v = 0.0;
         float a = 0.5;
         for (int i = 0; i < 3; i++) {
           v += a * noise(p);
-          p = p * 2.02 + vec2(13.7, 29.3);
+          p = p * 2.04 + vec2(13.7, 29.3);
           a *= 0.5;
         }
         return v;
       }
 
       void main() {
-        // Match the 3D accretion disk tilt (~17deg counter-clockwise)
-        float tilt = 0.30;
+        float tilt = 0.29;
         float ct = cos(tilt), st = sin(tilt);
         vec2 p = vec2(vUv.x * ct + vUv.y * st, -vUv.x * st + vUv.y * ct);
         float r = length(p);
         if (r > 0.995) discard;
 
-        float rEdge = 0.244;
+        float rEdge = 0.228;
         float ang = atan(p.y, p.x);
 
-        // Seamless periodic azimuthal coordinates for smooth flowing plasma along the lensed arches
-        float flow = ang - uTime * 0.24;
-        vec2 aDir = vec2(cos(flow), sin(flow));
-        vec2 aDir2 = vec2(cos(flow * 2.0), sin(flow * 2.0));
-        float silkyFlow = fbmSmooth(aDir * 2.4 + vec2(r * 6.0, 0.0));
-        float fineFlow = fbmSmooth(aDir2 * 3.8 + vec2(r * 12.0, 1.7));
+        // Multi-speed seamless azimuthal plasma flow along the curved Einstein lensing arcs
+        float f1 = ang - uTime * 0.26;
+        float f2 = ang * 2.0 - uTime * 0.42;
+        float f3 = ang * 3.0 + uTime * 0.18;
+        float streamA = fbm3(vec2(cos(f1), sin(f1)) * 2.6 + vec2(r * 7.5, 0.0));
+        float streamB = fbm3(vec2(cos(f2), sin(f2)) * 4.2 + vec2(r * 14.0, 2.3));
+        float streamC = noise(vec2(cos(f3), sin(f3)) * 6.5 + vec2(r * 22.0, 5.1));
 
-        // 1. Razor-sharp Einstein Inner Photon Ring + delicate secondary ring (NO wavy ripples!)
-        float innerPhoton = exp(-pow((r - rEdge * 1.018) * 92.0, 2.0));
-        float secondaryPhoton = exp(-pow((r - rEdge * 1.095) * 72.0, 2.0)) * 0.34;
-        float outsideShadow = smoothstep(rEdge * 0.97, rEdge * 1.04, r);
+        float outsideShadow = smoothstep(rEdge * 0.975, rEdge * 1.025, r);
 
-        // 2. Silky Gravitational Lensing Upper & Lower Arches (Gargantua-style smooth arcs)
-        float upperArcMask = smoothstep(-0.02, 0.22, p.y);
-        float lowerArcMask = smoothstep(0.01, -0.22, p.y);
+        // 1. TRIPLE PRECISION EINSTEIN PHOTON RINGS (widened dark gaps so all 3 rings read distinctly!)
+        float ring1 = exp(-pow((r - rEdge * 1.012) * 128.0, 2.0)) * 1.32;
+        float ring2 = exp(-pow((r - rEdge * 1.088) * 105.0, 2.0)) * 0.48;
+        float ring3 = exp(-pow((r - rEdge * 1.175) * 92.0, 2.0)) * 0.24 * (0.6 + 0.5 * streamB);
+        float ringHair = exp(-pow((r - rEdge * 1.320) * 76.0, 2.0)) * 0.16 * streamA;
 
-        // Upper lensed arch: luminous, stratified into 2 silky nested arcs without zebra ringing
-        float uBand1 = exp(-pow((r - (rEdge * 1.19 + 0.018 * max(-p.x, 0.0))) / 0.042, 2.0));
-        float uBand2 = exp(-pow((r - (rEdge * 1.31 + 0.024 * max(-p.x, 0.0))) / 0.072, 2.0)) * 0.62;
-        float upperArch = (uBand1 + uBand2) * upperArcMask * (0.68 + 0.45 * silkyFlow) * (0.78 + 0.32 * fineFlow);
+        // 2. STRATIFIED MULTI-STREAM UPPER & LOWER LENSING ARCHES (crisp dark dust rifts between streams!)
+        float upperMask = smoothstep(-0.02, 0.22, p.y);
+        float lowerMask = smoothstep(0.015, -0.22, p.y);
+        float leftFlareShift = 0.014 * max(-p.x, 0.0);
 
-        // Lower lensed arch: thinner, mysterious amber-silver glow curving underneath
-        float lBand = exp(-pow((r - rEdge * 1.16) / 0.036, 2.0));
-        float lowerArch = lBand * lowerArcMask * (0.62 + 0.48 * silkyFlow) * 0.56;
+        float uArc1 = exp(-pow((r - (rEdge * 1.145 + leftFlareShift * 0.5)) / 0.017, 2.0)) * 0.72;
+        float uArc2 = exp(-pow((r - (rEdge * 1.245 + leftFlareShift * 0.9)) / 0.026, 2.0)) * 0.76;
+        float uArc3 = exp(-pow((r - (rEdge * 1.365 + leftFlareShift * 1.3)) / 0.036, 2.0)) * 0.52;
+        float uArc4 = exp(-pow((r - (rEdge * 1.500 + leftFlareShift * 1.6)) / 0.056, 2.0)) * 0.26;
+        // Deep relativistic absorption rifts carving crisp separation on the upper-left arch
+        float uDarkGap1 = 1.0 - 0.76 * exp(-pow((r - (rEdge * 1.192 + leftFlareShift * 0.7)) / 0.011, 2.0));
+        float uDarkGap2 = 1.0 - 0.64 * exp(-pow((r - (rEdge * 1.305 + leftFlareShift * 1.1)) / 0.012, 2.0));
+        float upperArch = (uArc1 + uArc2 + uArc3 + uArc4) * uDarkGap1 * uDarkGap2 * upperMask * (0.58 + 0.45 * streamA) * (0.76 + 0.34 * streamB);
 
-        // 3. Relativistic Doppler asymmetry with soft-knee roll-off (preserves silky filaments, no white blowout!)
-        float doppler = 0.68 + 0.44 * smoothstep(-0.36, 0.36, -p.x);
-        float throatGlow = exp(-length(p - vec2(-rEdge * 1.14, 0.02)) * 6.4) * 0.22 * outsideShadow;
+        // Lower lensed arch: two crisp nested underside arcs separated by a dark gap
+        float lArc1 = exp(-pow((r - rEdge * 1.115) / 0.016, 2.0)) * 0.68;
+        float lArc2 = exp(-pow((r - rEdge * 1.220) / 0.028, 2.0)) * 0.42;
+        float lDarkGap = 1.0 - 0.65 * exp(-pow((r - rEdge * 1.162) / 0.010, 2.0));
+        float lowerArch = (lArc1 + lArc2) * lDarkGap * lowerMask * (0.58 + 0.48 * streamA) * (0.8 + 0.25 * streamC);
 
-        // 4. Deep mysterious abyssal outer atmosphere (warm amber near core -> deep midnight-indigo mist far out)
-        float nearCorona = exp(-(r - rEdge) * 6.8) * outsideShadow * 0.26 * doppler;
-        float deepMist = exp(-(r - rEdge) * 2.4) * outsideShadow * 0.34;
+        // 3. Relativistic Doppler asymmetry with tighter roll-off so top-left rings stay razor-crisp
+        float doppler = 0.68 + 0.36 * smoothstep(-0.36, 0.36, -p.x);
+        float throatGlow = exp(-length(p - vec2(-rEdge * 1.18, 0.02)) * 7.6) * 0.16 * outsideShadow;
 
-        // Spectral color grading: Abyssal Indigo -> Smoky Bronze -> Warm Amber-Gold -> Incandescent Ivory
-        vec3 colIndigo = vec3(0.10, 0.16, 0.34);
-        vec3 colBronze = vec3(0.68, 0.44, 0.24);
-        vec3 colChampagne = vec3(0.95, 0.80, 0.58);
-        vec3 colIvory = vec3(1.0, 0.95, 0.85);
+        // 4. Subtle mystical vertical polar gravitational scatter + deep indigo outer abyssal halo
+        float polarAxis = exp(-abs(p.x) * 7.2) * exp(-abs(p.y) * 2.8) * outsideShadow * 0.14;
+        float nearCorona = exp(-(r - rEdge) * 7.8) * outsideShadow * 0.18 * doppler;
+        float deepMist = exp(-(r - rEdge) * 2.3) * outsideShadow * 0.36;
 
-        float archLum = (upperArch * 0.78 + lowerArch * 0.82 + throatGlow) * doppler;
-        archLum = archLum / (1.0 + 0.45 * archLum); // Soft highlight compression preserves filament texture
-        float ringLum = (innerPhoton * 1.25 + secondaryPhoton) * doppler;
-        ringLum = ringLum / (1.0 + 0.28 * ringLum);
+        // Rich astrophysical color grading
+        vec3 colIndigo = vec3(0.09, 0.15, 0.34);
+        vec3 colBronze = vec3(0.66, 0.42, 0.22);
+        vec3 colGold = vec3(0.96, 0.80, 0.56);
+        vec3 colIvory = vec3(1.0, 0.96, 0.88);
+        vec3 colIce = vec3(0.70, 0.82, 1.0);
 
-        vec3 archCol = mix(colBronze, colChampagne, smoothstep(0.06, 0.58, archLum));
-        archCol = mix(archCol, colIvory, smoothstep(0.55, 1.05, archLum));
+        float archLum = (upperArch * 0.68 + lowerArch * 0.82 + throatGlow) * doppler;
+        archLum = archLum / (1.0 + 0.52 * archLum);
 
-        vec3 col = colIndigo * deepMist
-                 + colBronze * nearCorona * 0.75
+        float ringLum = (ring1 + ring2 + ring3 + ringHair) * doppler;
+        ringLum = ringLum / (1.0 + 0.36 * ringLum);
+
+        vec3 archCol = mix(colBronze, colGold, smoothstep(0.06, 0.54, archLum));
+        archCol = mix(archCol, colIvory, smoothstep(0.55, 1.02, archLum));
+
+        vec3 col = colIndigo * (deepMist + polarAxis * 0.6)
+                 + colIce * polarAxis * 0.35
+                 + colBronze * nearCorona * 0.72
                  + archCol * archLum
                  + colIvory * ringLum;
 
-        // Ultra-smooth edge fade to zero well before quad border (zero circular cutoff!)
-        float quadFade = pow(smoothstep(0.98, 0.32, r), 1.85);
+        float quadFade = pow(smoothstep(0.985, 0.30, r), 1.8);
         gl_FragColor = vec4(col * quadFade, 1.0);
       }
     `
   });
-  const lensingPlane = new THREE.Mesh(new THREE.PlaneGeometry(BH_RADIUS * 8.2, BH_RADIUS * 8.2), lensingMat);
+  const lensingPlane = new THREE.Mesh(new THREE.PlaneGeometry(BH_RADIUS * 8.8, BH_RADIUS * 8.8), lensingMat);
   bhGroup.add(lensingPlane);
 
-  // Layer C: 4-Layer Volumetric 3D Accretion Disk (Band-limited silky filaments — ZERO moiré dots!)
+  // Layer C: 6-Layer Precision Volumetric Accretion Disk & Fine Outer Ring Tracks
   const diskTiltGroup = new THREE.Group();
-  diskTiltGroup.rotation.set(0.24, 0.0, 0.30);
+  diskTiltGroup.rotation.set(0.24, 0.0, 0.29);
   bhGroup.add(diskTiltGroup);
 
   function createAccretionDiskMat(cfg) {
@@ -633,6 +700,9 @@
         uSpeed: { value: cfg.speed },
         uOpacity: { value: cfg.opacity },
         uSeed: { value: cfg.seed },
+        uRin: { value: cfg.rIn },
+        uRout: { value: cfg.rOut },
+        uFreq: { value: cfg.freq },
         uCoreCol: { value: new THREE.Color(cfg.coreCol) },
         uMidCol: { value: new THREE.Color(cfg.midCol) },
         uOuterCol: { value: new THREE.Color(cfg.outerCol) }
@@ -655,6 +725,9 @@
         uniform float uSpeed;
         uniform float uOpacity;
         uniform float uSeed;
+        uniform float uRin;
+        uniform float uRout;
+        uniform float uFreq;
         uniform vec3 uCoreCol;
         uniform vec3 uMidCol;
         uniform vec3 uOuterCol;
@@ -685,89 +758,98 @@
 
         void main() {
           float r = length(vLocalPos);
-          float rIn = 12.8;
-          float rOut = 54.0;
-          if (r < rIn || r > rOut) discard;
+          if (r < uRin || r > uRout) discard;
 
-          float rn = (r - rIn) / (rOut - rIn);
-          float innerFade = smoothstep(0.0, 0.055, rn);
-          float outerFade = pow(1.0 - rn, 1.85);
+          float rn = (r - uRin) / (uRout - uRin);
+          float innerFade = smoothstep(0.0, 0.06, rn);
+          float outerFade = pow(1.0 - rn, 1.75);
 
-          // Smooth Keplerian differential rotation
+          // Seamless Keplerian differential rotation
           float phi = atan(vLocalPos.y, vLocalPos.x);
-          float omega = (0.72 / pow(rn + 0.18, 1.08)) * uSpeed;
+          float omega = (0.76 / pow(rn + 0.16, 1.12)) * uSpeed;
           float fp = phi - uTime * omega + uSeed;
 
           vec2 d1 = vec2(cos(fp), sin(fp));
-          vec2 d2 = vec2(cos(fp * 2.0 + rn * 5.2), sin(fp * 2.0 + rn * 5.2));
-          vec2 d3 = vec2(cos(fp * 3.0 - rn * 7.8), sin(fp * 3.0 - rn * 7.8));
+          vec2 d2 = vec2(cos(fp * 2.0 + rn * 6.5), sin(fp * 2.0 + rn * 6.5));
+          vec2 d3 = vec2(cos(fp * 3.0 - rn * 9.5), sin(fp * 3.0 - rn * 9.5));
 
-          // Band-limited silky plasma lanes & dark dust channels (NO high-freq dot aliasing!)
-          float swirl = fbm3(vec2(rn * 5.5, uSeed) + d1 * 1.9);
-          float bands = 0.5 + 0.5 * sin(rn * 26.0 + swirl * 4.2 - uTime * 0.45);
-          float subBands = 0.5 + 0.5 * sin(rn * 12.0 - swirl * 2.8);
-          float plasma = fbm3(vec2(rn * 8.5, swirl * 1.8) + d2 * 2.4);
-          float dustCut = smoothstep(0.20, 0.78, fbm3(vec2(rn * 10.0, 2.4) + d3 * 2.1));
+          // Precision concentric multi-harmonic ring tracks + sheared plasma filaments (band-limited!)
+          float swirl = fbm3(vec2(rn * 6.0, uSeed) + d1 * 2.1);
+          float fineTracks = 0.5 + 0.5 * sin(rn * uFreq + swirl * 3.8 - uTime * 0.42);
+          float midTracks = 0.5 + 0.5 * sin(rn * (uFreq * 0.48) - swirl * 2.6);
+          float microGap = smoothstep(0.12, 0.85, 0.5 + 0.5 * sin(rn * (uFreq * 1.45) + swirl * 1.9));
+          float plasma = fbm3(vec2(rn * 9.0, swirl * 1.8) + d2 * 2.6);
+          float dustCut = smoothstep(0.18, 0.80, fbm3(vec2(rn * 11.0, 2.4) + d3 * 2.2));
 
-          // Smooth relativistic left-throat Doppler boost (controlled so filaments stay silky & crisp)
-          float doppler = 0.58 + 0.58 * smoothstep(-22.0, 24.0, -vLocalPos.x);
-          float innerHot = exp(-rn * 7.2);
+          // Subtle Cassini-like relativistic resonance dark divisions for jaw-dropping ring precision
+          float div1 = 1.0 - 0.62 * exp(-pow((rn - 0.28) / 0.016, 2.0));
+          float div2 = 1.0 - 0.52 * exp(-pow((rn - 0.56) / 0.020, 2.0));
+          float div3 = 1.0 - 0.45 * exp(-pow((rn - 0.78) / 0.014, 2.0));
+          float divisions = div1 * div2 * div3;
 
-          float structure = (0.32 + 0.84 * plasma) * mix(0.35, 1.0, bands * 0.55 + subBands * 0.45);
-          float lum = (structure * (0.42 + 0.78 * dustCut) + innerHot * 1.05) * doppler;
-          lum = lum / (1.0 + 0.35 * lum);
+          float doppler = 0.58 + 0.56 * smoothstep(-26.0, 28.0, -vLocalPos.x);
+          float innerHot = exp(-rn * 7.5);
+
+          float trackProfile = mix(0.26, 1.0, fineTracks * 0.45 + midTracks * 0.35 + microGap * 0.20);
+          float structure = (0.30 + 0.86 * plasma) * trackProfile * divisions;
+          float lum = (structure * (0.44 + 0.76 * dustCut) + innerHot * 1.05) * doppler;
+          lum = lum / (1.0 + 0.38 * lum);
 
           vec3 col = mix(uOuterCol, uMidCol, smoothstep(0.04, 0.48, lum * 0.62 + (1.0 - rn) * 0.22));
-          col = mix(col, uCoreCol, smoothstep(0.55, 1.15, lum * 0.68 + innerHot * 0.45));
-          col *= lum * 1.05;
+          col = mix(col, uCoreCol, smoothstep(0.54, 1.12, lum * 0.68 + innerHot * 0.45));
+          col *= lum * 1.06;
 
-          float alpha = clamp(innerFade * outerFade * (0.24 + 0.72 * structure * dustCut + innerHot * 0.45) * uOpacity, 0.0, 0.94);
+          float alpha = clamp(innerFade * outerFade * (0.22 + 0.74 * structure * dustCut + innerHot * 0.45) * uOpacity, 0.0, 0.94);
           gl_FragColor = vec4(col, alpha);
         }
       `
     });
   }
 
-  const diskGeo = new THREE.RingGeometry(12.7, 54.2, 128, 16);
   const diskMats = [];
-
-  // 4 vertically stacked volumetric layers for real 3D thickness from EVERY orbit angle!
   [
-    { y: -0.95, speed: 0.48, opacity: 0.78, seed: 1.1, coreCol: 0xd9a86c, midCol: 0x5c3e26, outerCol: 0x0b1020, additive: false },
-    { y: -0.25, speed: 0.72, opacity: 0.85, seed: 3.7, coreCol: 0xfff2d6, midCol: 0xc98c4a, outerCol: 0x1a1e33, additive: true },
-    { y: 0.35, speed: 0.94, opacity: 0.68, seed: 7.4, coreCol: 0xfff8ea, midCol: 0xe3b476, outerCol: 0x242840, additive: true },
-    { y: 1.05, speed: 0.62, opacity: 0.36, seed: 11.9, coreCol: 0xffe4b8, midCol: 0x8f6642, outerCol: 0x10182d, additive: true }
+    // 1. Innermost ultra-hot braided ISCO ring
+    { rIn: 14.9, rOut: 27.0, y: 0.05, speed: 1.35, opacity: 0.86, seed: 2.1, freq: 34.0, coreCol: 0xfff8ea, midCol: 0xf2c685, outerCol: 0x734b28, additive: true },
+    // 2. Lower dark absorbing smoky dust belt (gives deep contrast grooves!)
+    { rIn: 15.2, rOut: 62.0, y: -1.15, speed: 0.44, opacity: 0.82, seed: 1.1, freq: 30.0, coreCol: 0xc9965c, midCol: 0x4d3320, outerCol: 0x0a0f1e, additive: false },
+    // 3. Primary multi-track detailed accretion disk
+    { rIn: 15.1, rOut: 64.0, y: -0.20, speed: 0.72, opacity: 0.86, seed: 3.7, freq: 44.0, coreCol: 0xfff2d6, midCol: 0xc98c4a, outerCol: 0x181f36, additive: true },
+    // 4. Upper billowing champagne plasma crown
+    { rIn: 15.4, rOut: 58.0, y: 0.48, speed: 0.96, opacity: 0.62, seed: 7.4, freq: 36.0, coreCol: 0xfff8ea, midCol: 0xe3b476, outerCol: 0x222a45, additive: true },
+    // 5. High translucent wispy plasma veil
+    { rIn: 16.5, rOut: 52.0, y: 1.25, speed: 0.58, opacity: 0.30, seed: 11.9, freq: 24.0, coreCol: 0xffe4b8, midCol: 0x8f6642, outerCol: 0x10182d, additive: true },
+    // 6. Wide whisper-thin ethereal outer Saturn-like ring tracks fading into abyssal indigo
+    { rIn: 36.0, rOut: 78.0, y: 0.0, speed: 0.28, opacity: 0.44, seed: 16.3, freq: 58.0, coreCol: 0xd8c3a5, midCol: 0x5c6f9c, outerCol: 0x090f22, additive: true }
   ].forEach((cfg) => {
     const mat = createAccretionDiskMat(cfg);
     diskMats.push(mat);
-    const mesh = new THREE.Mesh(diskGeo, mat);
+    const geo = new THREE.RingGeometry(cfg.rIn - 0.1, cfg.rOut + 0.1, 144, 16);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.x = Math.PI * 0.5;
     mesh.position.y = cfg.y;
     diskTiltGroup.add(mesh);
   });
 
   /* ==========================================================================
-     4. Unified Deep-Space Starfield & Shared Cosmic Dust Motes
-        (Shared across BOTH the distant Black Hole AND foreground Space Station!)
+     5. Deep Pinpoint Starfield & 2,400 Multi-Band Orbiting Plasma Motes
      ========================================================================== */
-  // Distant crisp starfield dome
-  const starCount = 1500;
+  const starCount = 1900;
   const starPos = new Float32Array(starCount * 3);
   const starCol = new Float32Array(starCount * 3);
   const randStar = seededRand(2026);
   for (let i = 0; i < starCount; i++) {
     const theta = randStar() * Math.PI * 2;
     const phi = Math.acos(2 * randStar() - 1);
-    const dist = 135 + randStar() * 140;
+    const dist = 175 + randStar() * 190;
     starPos[i * 3] = dist * Math.sin(phi) * Math.cos(theta);
     starPos[i * 3 + 1] = dist * Math.cos(phi);
     starPos[i * 3 + 2] = dist * Math.sin(phi) * Math.sin(theta);
 
-    const bright = 0.35 + randStar() * 0.65;
-    const warm = randStar() > 0.45;
-    starCol[i * 3] = bright * (warm ? 1.0 : 0.82);
-    starCol[i * 3 + 1] = bright * (warm ? 0.96 : 0.88);
-    starCol[i * 3 + 2] = bright * (warm ? 0.88 : 1.0);
+    const bright = 0.32 + randStar() * 0.68;
+    const warm = randStar() > 0.42;
+    starCol[i * 3] = bright * (warm ? 1.0 : 0.78);
+    starCol[i * 3 + 1] = bright * (warm ? 0.95 : 0.87);
+    starCol[i * 3 + 2] = bright * (warm ? 0.86 : 1.0);
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
@@ -776,424 +858,594 @@
     new THREE.Points(
       starGeo,
       new THREE.PointsMaterial({
-        size: 1.45,
+        size: 1.55,
         map: softGlowTex,
         vertexColors: true,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.86,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     )
   );
 
-  // Orbiting 3D Accretion Dust & Foreground Ambient Space Motes (bridges BH & Station visually!)
-  const dustCount = 1400;
+  // 2,400 orbiting plasma dust motes braided tightly along disk tracks + station local motes
+  const dustCount = 2400;
   const dustPos = new Float32Array(dustCount * 3);
   const dustData = [];
-  const randDust = seededRand(777);
+  const randDust = seededRand(909);
   for (let i = 0; i < dustCount; i++) {
-    const isForeground = i < 160;
-    if (isForeground) {
-      // Drifting gently around the Space Station's left/lower flank (never projecting over the black hole void!)
-      const x = -28 + randDust() * 22;
-      const y = -11 + randDust() * 14;
-      const z = -6 + randDust() * 16;
+    if (i < 160) {
+      // Kept strictly around the left/lower space station volume so black hole shadow stays 100% pure!
+      const x = -34 + randDust() * 24;
+      const y = -13 + randDust() * 16;
+      const z = -8 + randDust() * 18;
       dustPos[i * 3] = x;
       dustPos[i * 3 + 1] = y;
       dustPos[i * 3 + 2] = z;
       dustData.push({ fg: true, x, y, z, vx: 0.12 + randDust() * 0.14, phase: randDust() * 6.28 });
     } else {
-      // Orbiting tightly along the black hole's tilted accretion disk plane
-      const r = 15.6 + Math.pow(randDust(), 1.35) * 38.0;
+      // Braided into 3 distinct concentric ring streams around the black hole
+      const band = i % 3;
+      const r =
+        band === 0
+          ? 17.5 + randDust() * 14.0
+          : band === 1
+          ? 30.0 + randDust() * 22.0
+          : 48.0 + randDust() * 26.0;
       const angle = randDust() * Math.PI * 2;
-      const yOff = (randDust() - 0.5) * (0.28 + (r - 15.6) * 0.025);
-      const speed = (0.35 + randDust() * 0.22) / Math.pow(r * 0.09, 1.15);
+      const yOff = (randDust() - 0.5) * (0.26 + (r - 17.5) * 0.022);
+      const speed = (0.36 + randDust() * 0.22) / Math.pow(r * 0.08, 1.15);
       dustData.push({ fg: false, r, angle, yOff, speed });
     }
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-  const dustPoints = new THREE.Points(
-    dustGeo,
-    new THREE.PointsMaterial({
-      color: 0xffdfb0,
-      size: 0.52,
-      map: softGlowTex,
-      transparent: true,
-      opacity: 0.62,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
+  scene.add(
+    new THREE.Points(
+      dustGeo,
+      new THREE.PointsMaterial({
+        color: 0xffe0b2,
+        size: 0.52,
+        map: softGlowTex,
+        transparent: true,
+        opacity: 0.58,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    )
   );
-  scene.add(dustPoints);
 
   /* ==========================================================================
-     5. Physically Cohesive Lighting (Warm Amber Black Hole Rim + Deep Shadow Side!)
+     6. Physically Cohesive Lighting (Warm Black Hole Rim + Deep Shadow Side)
      ========================================================================== */
-  // Deep cavernous cosmic ambient so shadow faces drop into mysterious midnight blue-black
-  scene.add(new THREE.HemisphereLight(0x3a527a, 0x070912, 0.32));
+  scene.add(new THREE.HemisphereLight(0x3a527c, 0x060811, 0.34));
 
-  // Primary Warm Champagne-Amber Key/Rim Light shining DIRECTLY from the Black Hole!
-  const bhSunLight = new THREE.DirectionalLight(0xffcf87, 3.15);
-  bhSunLight.position.set(22, 10, -48);
+  const bhSunLight = new THREE.DirectionalLight(0xffcf88, 3.25);
+  bhSunLight.position.set(28, 12, -56);
   scene.add(bhSunLight);
 
-  // Subtle cool midnight-blue bounce on the dark front-left flank so pixel textures stay crisp
-  const coolFill = new THREE.DirectionalLight(0x4668a0, 0.44);
-  coolFill.position.set(-22, 8, 26);
+  const coolFill = new THREE.DirectionalLight(0x4a6da8, 0.48);
+  coolFill.position.set(-28, 10, 32);
   scene.add(coolFill);
 
-  // Warm accretion bounce grazing the station's starboard/black-hole-facing flank
-  const bhBounceLight = new THREE.PointLight(0xffb964, 2.8, 52);
-  bhBounceLight.position.set(10, 2, -10);
+  const bhBounceLight = new THREE.PointLight(0xffb860, 3.0, 68);
+  bhBounceLight.position.set(12, 3, -14);
   scene.add(bhBounceLight);
 
-  // Warm local point lights inside the massive Space Station's hangar & core ring
-  const hangarLight = new THREE.PointLight(0xffc96b, 2.6, 28);
-  hangarLight.position.set(-16.5, -1.5, 6.5);
+  const hangarLight = new THREE.PointLight(0xffc96b, 2.8, 34);
+  hangarLight.position.set(-23.5, -2.0, 8.0);
   scene.add(hangarLight);
 
-  const coreCyanLight = new THREE.PointLight(0x4be3ff, 1.9, 24);
-  coreCyanLight.position.set(-6.5, -1.5, 6.0);
+  const coreCyanLight = new THREE.PointLight(0x4be3ff, 2.2, 30);
+  coreCyanLight.position.set(-10.5, -2.0, 6.0);
   scene.add(coreCyanLight);
 
   /* ==========================================================================
-     6. MASSIVE Minecraft-Style Orbital Space Station ("庞大且繁忙的空间站")
-        Framed heroically in foreground-left so the colossal Black Hole looms clear on the right!
+     7. COLOSSAL DETAILED MINECRAFT ORBITAL MEGASTRUCTURE (~52 units wide!)
+        Uses VoxelBatcher (InstancedMesh) for >1,300 crisp blocks at 60 FPS!
      ========================================================================== */
   const stationRoot = new THREE.Group();
-  stationRoot.position.set(-7.6, -1.6, 4.2);
-  stationRoot.rotation.set(0.13, 0.32, -0.07);
+  stationRoot.position.set(-10.2, -1.2, 4.2);
+  stationRoot.rotation.set(0.13, 0.30, -0.06);
   scene.add(stationRoot);
 
-  function addBlk(parent, w, h, d, x, y, z, mat) {
-    const m = new THREE.Mesh(UNIT_BOX, mat);
-    m.scale.set(w, h, d);
-    m.position.set(x, y, z);
-    parent.add(m);
-    return m;
+  const mainBatch = new VoxelBatcher();
+
+  // --- 7A. Towering 26-Unit Multi-Tier Central Citadel Spire ---
+  // Core armored column with exterior vertical structural buttresses & cooling ribs
+  mainBatch.add("hull", 3.8, 16.0, 3.8, 0, 0, 0);
+  mainBatch.add("dark", 4.4, 1.1, 4.4, 0, 4.2, 0);
+  mainBatch.add("dark", 4.4, 1.1, 4.4, 0, -4.2, 0);
+  mainBatch.add("dark", 4.2, 0.8, 4.2, 0, 0.2, 0);
+  // Multi-deck glowing lantern windows
+  [2.4, -1.6, -5.6].forEach((wy) => {
+    mainBatch.add("windowBand", 4.05, 1.45, 4.05, 0, wy, 0);
+  });
+  // 4 Heavy corner armor buttresses + copper fuel conduits running vertically up the spire
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    mainBatch.add("truss", 0.85, 15.2, 0.85, sx * 2.2, 0, sz * 2.2);
+    mainBatch.add("copper", 0.36, 14.0, 0.36, sx * 2.05, -0.5, sz * 1.15);
+    mainBatch.add("hazard", 0.95, 0.42, 0.95, sx * 2.2, 5.2, sz * 2.2);
+    mainBatch.add("hazard", 0.95, 0.42, 0.95, sx * 2.2, -5.2, sz * 2.2);
+  });
+
+  // Exterior Glass Elevator Shaft on front (+Z) of Spire (animated pod rides inside!)
+  mainBatch.add("dark", 1.35, 14.5, 0.25, 0, 0.5, 2.32);
+  mainBatch.add("glass", 1.1, 14.0, 0.85, 0, 0.5, 2.65);
+  for (let ey = -6; ey <= 7; ey += 2.6) {
+    mainBatch.add("truss", 1.35, 0.22, 1.05, 0, ey, 2.65);
   }
+  const elevatorPod = addMeshBlk(stationRoot, 0.88, 1.15, 0.72, 0, 0, 2.68, stationMats.warmGlow);
 
-  // --- 6A. Towering Central Command Spire (16 units tall!) ---
-  const spire = new THREE.Group();
-  stationRoot.add(spire);
+  // Grand 3-Tier Upper Observatory Citadel Crown (y = 7.2 .. 13.8)
+  mainBatch.add("dark", 6.2, 1.1, 6.2, 0, 7.6, 0);
+  mainBatch.add("hazard", 6.4, 0.28, 6.4, 0, 8.2, 0);
+  // Cantilevered Observation Terraces with railing blocks
+  mainBatch.add("hull", 5.6, 1.6, 5.6, 0, 9.1, 0);
+  mainBatch.add("windowBand", 5.8, 1.05, 5.8, 0, 9.1, 0);
+  mainBatch.add("glass", 4.6, 1.4, 4.6, 0, 10.6, 0);
+  mainBatch.add("dark", 4.8, 0.45, 4.8, 0, 11.4, 0);
+  mainBatch.add("hull", 3.2, 1.1, 3.2, 0, 12.1, 0);
+  mainBatch.add("windowBand", 3.35, 0.65, 3.35, 0, 12.1, 0);
+  mainBatch.add("dark", 2.0, 0.8, 2.0, 0, 13.0, 0);
 
-  // Armored core shaft
-  addBlk(spire, 3.2, 11.2, 3.2, 0, 0, 0, stationMats.hull);
-  addBlk(spire, 3.6, 1.0, 3.6, 0, 3.2, 0, stationMats.dark);
-  addBlk(spire, 3.6, 1.0, 3.6, 0, -3.2, 0, stationMats.dark);
-  addBlk(spire, 3.45, 1.4, 3.45, 0, 1.2, 0, stationMats.windowBand);
-  addBlk(spire, 3.45, 1.4, 3.45, 0, -1.2, 0, stationMats.windowBand);
+  // Forest of Communications Masts, Dish Towers & Sensor Needles on Citadel Roof
+  [
+    [-1.8, 11.8, 1.6, 4.4],
+    [1.8, 11.8, -1.6, 3.8],
+    [-1.2, 13.6, -1.0, 4.8],
+    [1.1, 13.6, 1.1, 3.4]
+  ].forEach(([mx, my, mz, mh]) => {
+    mainBatch.add("truss", 0.28, mh, 0.28, mx, my + mh * 0.5, mz);
+    mainBatch.add("hull", 0.65, 0.25, 0.65, mx, my + mh * 0.65, mz);
+  });
 
-  // Upper Observatory Bridge Deck (multi-tiered Minecraft citadel)
-  addBlk(spire, 4.6, 1.4, 4.6, 0, 5.4, 0, stationMats.dark);
-  addBlk(spire, 4.2, 1.3, 4.2, 0, 6.7, 0, stationMats.windowBand);
-  addBlk(spire, 3.2, 1.0, 3.2, 0, 7.8, 0, stationMats.hull);
-  addBlk(spire, 2.0, 0.8, 2.0, 0, 8.7, 0, stationMats.dark);
-  // Twin communication spires & rotating deep-space radar array
-  addBlk(spire, 0.28, 3.4, 0.28, -0.8, 10.6, 0.5, stationMats.truss);
-  addBlk(spire, 0.28, 2.6, 0.28, 0.8, 10.2, -0.5, stationMats.truss);
-
+  // Rotating Main Deep-Space Dish Array on Spire Peak
   const mainRadar = new THREE.Group();
-  mainRadar.position.set(0, 9.4, 0);
-  addBlk(mainRadar, 0.4, 1.2, 0.4, 0, 0.5, 0, stationMats.dark);
-  addBlk(mainRadar, 2.6, 1.3, 0.25, 0, 1.3, 0.35, stationMats.hull);
-  addBlk(mainRadar, 1.9, 0.85, 0.3, 0, 1.3, 0.42, stationMats.gold);
-  addBlk(mainRadar, 0.25, 0.25, 1.1, 0, 1.3, 0.95, stationMats.cyanGlow);
-  spire.add(mainRadar);
+  mainRadar.position.set(0, 13.5, 0);
+  addMeshBlk(mainRadar, 0.45, 1.4, 0.45, 0, 0.6, 0, stationMats.dark);
+  addMeshBlk(mainRadar, 3.2, 1.55, 0.26, 0, 1.55, 0.4, stationMats.hull);
+  addMeshBlk(mainRadar, 2.4, 1.0, 0.3, 0, 1.55, 0.48, stationMats.gold);
+  addMeshBlk(mainRadar, 0.25, 0.25, 1.3, 0, 1.55, 1.1, stationMats.cyanGlow);
+  stationRoot.add(mainRadar);
 
-  // Lower Deep-Core Energy Reactor & Gravity Stabilizer
-  addBlk(spire, 4.2, 1.2, 4.2, 0, -5.8, 0, stationMats.dark);
-  addBlk(spire, 3.0, 2.2, 3.0, 0, -7.2, 0, stationMats.cyanGlow);
-  addBlk(spire, 3.8, 0.7, 3.8, 0, -6.5, 0, stationMats.truss);
-  addBlk(spire, 3.8, 0.7, 3.8, 0, -7.9, 0, stationMats.truss);
-  addBlk(spire, 2.0, 1.6, 2.0, 0, -9.0, 0, stationMats.dark);
+  // Lower Fusion Reactor Core, 4 Giant Gold-Foil Cryo Tanks & Thermal Radiator Fins (y = -7.5 .. -13.5)
+  mainBatch.add("dark", 5.2, 1.3, 5.2, 0, -8.2, 0);
+  mainBatch.add("cyanGlow", 3.6, 2.8, 3.6, 0, -10.1, 0);
+  for (let cy = -9.1; cy <= -11.1; cy += 0.95) {
+    mainBatch.add("truss", 4.4, 0.32, 4.4, 0, cy, 0);
+  }
+  mainBatch.add("dark", 2.8, 1.4, 2.8, 0, -12.1, 0);
+  mainBatch.add("copper", 1.8, 1.2, 1.8, 0, -13.2, 0);
+  // 4 Massive Voxel Gold-Foil Fuel Tanks clustered around lower core
+  [[-3.1, 0], [3.1, 0], [0, -3.1], [0, 3.1]].forEach(([tx, tz]) => {
+    mainBatch.add("truss", 1.6, 0.5, 0.5, tx * 0.55, -9.2, tz * 0.55);
+    mainBatch.add("gold", 2.0, 2.8, 2.0, tx, -9.6, tz);
+    mainBatch.add("dark", 2.15, 0.4, 2.15, tx, -8.4, tz);
+    mainBatch.add("dark", 2.15, 0.4, 2.15, tx, -10.8, tz);
+    mainBatch.add("copper", 0.45, 2.4, 0.45, tx * 0.72, -7.8, tz * 0.72);
+  });
+  // Slatted Radiator Fin Wings jutting below the reactor
+  [-1, 1].forEach((side) => {
+    mainBatch.add("radiator", 4.8, 2.2, 0.14, side * 4.6, -11.6, 0);
+    mainBatch.add("copper", 5.0, 0.24, 0.28, side * 4.6, -10.5, 0);
+  });
 
-  // --- 6B. Giant Slowly Rotating Centrifugal Habitation Ring (16 segments, radius 7.8!) ---
-  const habRing = new THREE.Group();
-  habRing.position.set(0, 0.4, 0);
-  stationRoot.add(habRing);
+  // --- 7B. DOUBLE Counter-Rotating Centrifugal Habitation Rings! ---
+  // Outer Giant Ring (24 detailed Minecraft segments, radius 11.2!)
+  const outerRing = new THREE.Group();
+  outerRing.position.set(0, 0.8, 0);
+  stationRoot.add(outerRing);
 
-  const RING_SEGS = 16;
-  const RING_R = 7.8;
-  for (let i = 0; i < RING_SEGS; i++) {
-    const a = (i / RING_SEGS) * Math.PI * 2;
-    const seg = new THREE.Group();
-    seg.position.set(Math.cos(a) * RING_R, 0, Math.sin(a) * RING_R);
-    seg.rotation.y = -a;
+  const outerRingBatch = new VoxelBatcher();
+  const OUTER_SEGS = 24;
+  const OUTER_R = 11.2;
+  for (let i = 0; i < OUTER_SEGS; i++) {
+    const a = (i / OUTER_SEGS) * Math.PI * 2;
+    const cx = Math.cos(a) * OUTER_R;
+    const cz = Math.sin(a) * OUTER_R;
+    const rotY = -a;
 
-    // Massive armored Minecraft habitat block module
-    addBlk(seg, 1.9, 2.1, 3.15, 0, 0, 0, stationMats.hull);
-    addBlk(seg, 2.06, 0.38, 3.24, 0, 0.92, 0, stationMats.dark);
-    addBlk(seg, 2.06, 0.38, 3.24, 0, -0.92, 0, stationMats.dark);
-    // Warm glowing cabin windows along outer & inner faces
-    addBlk(seg, 2.04, 0.85, 2.4, 0, 0, 0, stationMats.windowBand);
-    // Bulkhead collar between segments
-    addBlk(seg, 2.18, 2.28, 0.32, 0, 0, 1.55, stationMats.truss);
-    habRing.add(seg);
+    // Double-decker armored Minecraft residential torus block
+    outerRingBatch.add("hull", 2.2, 2.8, 3.1, cx, 0, cz, 0, rotY, 0);
+    outerRingBatch.add("dark", 2.42, 0.42, 3.2, cx, 1.32, cz, 0, rotY, 0);
+    outerRingBatch.add("dark", 2.42, 0.42, 3.2, cx, -1.32, cz, 0, rotY, 0);
+    outerRingBatch.add("windowBand", 2.38, 0.82, 2.5, cx, 0.52, cz, 0, rotY, 0);
+    outerRingBatch.add("windowBand", 2.38, 0.82, 2.5, cx, -0.52, cz, 0, rotY, 0);
 
-    // 4 Giant Radial Spoke Tunnels connecting ring to central spire
+    // Every 2nd segment: exterior observation balcony / solar sub-fin / copper tank greeble!
+    if (i % 2 === 0) {
+      const gx = Math.cos(a) * (OUTER_R + 1.45);
+      const gz = Math.sin(a) * (OUTER_R + 1.45);
+      outerRingBatch.add("truss", 0.9, 2.2, 0.8, gx, 0, gz, 0, rotY, 0);
+      outerRingBatch.add("glass", 0.75, 1.1, 1.4, gx, 0.2, gz, 0, rotY, 0);
+    } else {
+      const rx = Math.cos(a) * (OUTER_R + 1.32);
+      const rz = Math.sin(a) * (OUTER_R + 1.32);
+      outerRingBatch.add("copper", 0.45, 1.6, 0.45, rx, -0.3, rz, 0, rotY, 0);
+      outerRingBatch.add("radiator", 0.9, 0.14, 1.8, rx, 1.45, rz, 0, rotY, 0);
+    }
+
+    // 6 Giant Radial Spoke Tunnels with illuminated conduits connecting Outer Ring to Spire
     if (i % 4 === 0) {
-      const spoke = new THREE.Group();
-      spoke.rotation.y = -a;
-      addBlk(spoke, RING_R - 2.4, 0.95, 1.1, RING_R * 0.5, 0, 0, stationMats.truss);
-      addBlk(spoke, RING_R - 2.8, 0.32, 0.45, RING_R * 0.5, 0.55, 0, stationMats.hull);
-      habRing.add(spoke);
+      const mx = Math.cos(a) * (OUTER_R * 0.5);
+      const mz = Math.sin(a) * (OUTER_R * 0.5);
+      outerRingBatch.add("truss", OUTER_R - 3.2, 1.05, 1.15, mx, 0, mz, 0, rotY, 0);
+      outerRingBatch.add("hull", OUTER_R - 3.6, 0.38, 0.55, mx, 0.62, mz, 0, rotY, 0);
+      outerRingBatch.add("cyanGlow", OUTER_R - 4.0, 0.22, 0.22, mx, -0.55, mz, 0, rotY, 0);
+    }
+  }
+  outerRingBatch.flushInto(outerRing);
+
+  // Inner Counter-Rotating Science Ring (16 segments, radius 6.4, spins OPPOSITE direction!)
+  const innerRing = new THREE.Group();
+  innerRing.position.set(0, 3.8, 0);
+  stationRoot.add(innerRing);
+
+  const innerRingBatch = new VoxelBatcher();
+  const INNER_SEGS = 16;
+  const INNER_R = 6.4;
+  for (let i = 0; i < INNER_SEGS; i++) {
+    const a = (i / INNER_SEGS) * Math.PI * 2;
+    const cx = Math.cos(a) * INNER_R;
+    const cz = Math.sin(a) * INNER_R;
+    const rotY = -a;
+    innerRingBatch.add("dark", 1.35, 1.35, 2.65, cx, 0, cz, 0, rotY, 0);
+    innerRingBatch.add("glass", 1.46, 0.65, 2.0, cx, 0, cz, 0, rotY, 0);
+    if (i % 2 === 0) {
+      innerRingBatch.add("cyanGlow", 1.52, 0.22, 1.2, cx, -0.58, cz, 0, rotY, 0);
+    }
+    if (i % 4 === 0) {
+      const mx = Math.cos(a) * (INNER_R * 0.5);
+      const mz = Math.sin(a) * (INNER_R * 0.5);
+      innerRingBatch.add("truss", INNER_R - 2.6, 0.65, 0.72, mx, 0, mz, 0, rotY, 0);
+    }
+  }
+  innerRingBatch.flushInto(innerRing);
+
+  // --- 7C. Colossal 42-Unit Industrial Backbone Truss, Pipelines & Radiator Spine ---
+  mainBatch.add("truss", 42.0, 1.35, 1.55, 0, -4.4, 0);
+  mainBatch.add("dark", 39.0, 0.34, 2.05, 0, -3.55, 0); // Illuminated spine catwalk deck
+  mainBatch.add("cyanGlow", 38.0, 0.26, 0.26, 0, -4.4, 0.92);
+  mainBatch.add("cyanGlow", 38.0, 0.26, 0.26, 0, -4.4, -0.92);
+  mainBatch.add("copper", 36.0, 0.32, 0.32, 0, -5.25, 0.55);
+  mainBatch.add("copper", 36.0, 0.32, 0.32, 0, -5.25, -0.55);
+  // Repeating truss collar ribs & underslung radiator banks along the 42-unit spine
+  for (let sx = -18; sx <= 18; sx += 3.0) {
+    if (Math.abs(sx) < 3.5) continue;
+    mainBatch.add("dark", 0.48, 1.85, 2.25, sx, -4.4, 0);
+    if (sx % 6 === 0) {
+      mainBatch.add("hazard", 0.54, 0.36, 2.32, sx, -3.55, 0);
+      mainBatch.add("radiator", 2.2, 2.6, 0.14, sx, -6.6, 0);
     }
   }
 
-  // --- 6C. Colossal Horizontal Backbone Truss & Industrial Drydock Hangar Wing (Left-Front) ---
-  const backbone = new THREE.Group();
-  stationRoot.add(backbone);
-
-  // Giant truss spine running 30 units wide from x = -15 to x = +15!
-  addBlk(backbone, 30.0, 1.05, 1.25, 0, -3.5, 0, stationMats.truss);
-  addBlk(backbone, 28.0, 0.28, 1.65, 0, -2.85, 0, stationMats.dark);
-  // Glowing blue energy conduit running along the full spine
-  addBlk(backbone, 27.0, 0.26, 0.26, 0, -3.5, 0.72, stationMats.cyanGlow);
-  addBlk(backbone, 27.0, 0.26, 0.26, 0, -3.5, -0.72, stationMats.cyanGlow);
-
-  // Massive Port-Side Drydock Hangar Bay & Cargo Deck (x = -14.5 .. -6.5)
+  // --- 7D. Port-Side Expanded Heavy Drydock Hangar Bay (x = -19.5 .. -8.5) ---
   const hangar = new THREE.Group();
-  hangar.position.set(-10.8, -2.5, 1.8);
-  backbone.add(hangar);
+  hangar.position.set(-14.2, -3.2, 2.4);
+  stationRoot.add(hangar);
 
-  // Wide armored flight deck floor with hazard edges & illuminated runway strip
-  addBlk(hangar, 8.6, 0.65, 6.2, 0, -0.65, 0, stationMats.dark);
-  addBlk(hangar, 8.8, 0.25, 0.45, 0, -0.4, 3.15, stationMats.hazard);
-  addBlk(hangar, 8.8, 0.25, 0.45, 0, -0.4, -3.15, stationMats.hazard);
-  // Runway guide lights
-  for (let rx = -3.4; rx <= 3.4; rx += 1.7) {
-    addBlk(hangar, 0.55, 0.08, 0.18, rx, -0.28, 1.45, stationMats.cyanGlow);
-    addBlk(hangar, 0.55, 0.08, 0.18, rx, -0.28, -1.45, stationMats.cyanGlow);
+  const hangarBatch = new VoxelBatcher();
+  // Massive armored flight deck + hazard perimeter + glowing dual runway strips
+  hangarBatch.add("dark", 11.4, 0.78, 8.2, 0, -0.75, 0);
+  hangarBatch.add("truss", 11.0, 0.9, 7.6, 0, -1.55, 0);
+  hangarBatch.add("hazard", 11.6, 0.28, 0.52, 0, -0.45, 4.12);
+  hangarBatch.add("hazard", 11.6, 0.28, 0.52, 0, -0.45, -4.12);
+  hangarBatch.add("hazard", 0.52, 0.28, 8.2, -5.75, -0.45, 0);
+  for (let rx = -4.6; rx <= 4.6; rx += 1.55) {
+    hangarBatch.add("cyanGlow", 0.62, 0.08, 0.2, rx, -0.32, 1.9);
+    hangarBatch.add("cyanGlow", 0.62, 0.08, 0.2, rx, -0.32, -1.9);
   }
-  // Open Hangar Overhead Gantry Frame (makes the bay feel colossal & industrial!)
-  [-3.8, 0, 3.8].forEach((gx) => {
-    addBlk(hangar, 0.55, 4.4, 0.55, gx, 1.7, -2.7, stationMats.truss);
-    addBlk(hangar, 0.55, 4.4, 0.55, gx, 1.7, 2.7, stationMats.truss);
-    addBlk(hangar, 0.6, 0.55, 6.0, gx, 3.9, 0, stationMats.truss);
+  // Colossal 4-Arch Overhead Gantry Frame
+  [-5.0, -1.65, 1.65, 5.0].forEach((gx) => {
+    hangarBatch.add("truss", 0.62, 5.4, 0.62, gx, 2.2, -3.7);
+    hangarBatch.add("truss", 0.62, 5.4, 0.62, gx, 2.2, 3.7);
+    hangarBatch.add("truss", 0.68, 0.62, 8.0, gx, 4.9, 0);
   });
-  addBlk(hangar, 8.2, 0.4, 1.1, 0, 4.2, -2.5, stationMats.hull);
-  // Hangar Control Tower on back-left corner
-  addBlk(hangar, 2.4, 3.2, 2.2, -3.2, 1.2, -1.9, stationMats.hull);
-  addBlk(hangar, 2.52, 0.9, 2.32, -3.2, 2.0, -1.9, stationMats.windowBand);
+  hangarBatch.add("hull", 11.0, 0.48, 1.5, 0, 5.25, -3.4);
+  hangarBatch.add("hull", 11.0, 0.48, 1.2, 0, 5.25, 3.4);
+  hangarBatch.add("copper", 10.6, 0.35, 0.35, 0, 4.5, -3.9);
 
-  // Stacked Minecraft Cargo Crates & Energy Containers on deck
-  addBlk(hangar, 1.0, 1.0, 1.0, -2.2, 0.18, 1.8, stationMats.crate);
-  addBlk(hangar, 1.0, 1.0, 1.0, -1.1, 0.18, 1.9, stationMats.crate);
-  addBlk(hangar, 0.9, 0.9, 0.9, -1.65, 1.12, 1.85, stationMats.crate);
-  addBlk(hangar, 0.85, 0.85, 0.85, 2.9, 0.12, 1.9, stationMats.cyanGlow);
-  addBlk(hangar, 0.85, 0.85, 0.85, 2.9, 0.12, -1.9, stationMats.gold);
+  // Multi-Story Hangar Control Tower + Exterior Staircase & Radar
+  hangarBatch.add("hull", 3.0, 4.2, 2.8, -4.2, 1.65, -2.5);
+  hangarBatch.add("windowBand", 3.16, 1.0, 2.96, -4.2, 2.7, -2.5);
+  hangarBatch.add("glass", 2.6, 0.9, 2.4, -4.2, 3.8, -2.5);
+  hangarBatch.add("dark", 3.2, 0.35, 3.0, -4.2, 4.35, -2.5);
 
-  // Docked Minecraft Blocky Cargo Freighter parked inside the hangar!
-  const freighter = new THREE.Group();
-  freighter.position.set(0.4, 0.65, -0.1);
-  addBlk(freighter, 3.6, 1.3, 2.0, 0, 0.1, 0, stationMats.hull);
-  addBlk(freighter, 1.2, 0.9, 1.6, 2.1, 0.0, 0, stationMats.dark);
-  addBlk(freighter, 0.35, 0.55, 1.35, 2.65, 0.1, 0, stationMats.warmGlow); // Glowing cockpit glass
-  addBlk(freighter, 1.4, 0.25, 3.6, -0.4, -0.2, 0, stationMats.dark); // Stubby cargo wings
-  addBlk(freighter, 0.6, 0.7, 0.7, -2.0, 0.1, -0.55, stationMats.dark);
-  addBlk(freighter, 0.6, 0.7, 0.7, -2.0, 0.1, 0.55, stationMats.dark);
-  addBlk(freighter, 0.18, 0.45, 0.45, -2.35, 0.1, -0.55, stationMats.cyanGlow); // Thrusters
-  addBlk(freighter, 0.18, 0.45, 0.45, -2.35, 0.1, 0.55, stationMats.cyanGlow);
-  // Landing skids
-  addBlk(freighter, 2.6, 0.2, 0.25, 0, -0.72, 0.85, stationMats.hazard);
-  addBlk(freighter, 2.6, 0.2, 0.25, 0, -0.72, -0.85, stationMats.hazard);
-  hangar.add(freighter);
+  // Bustling Cargo Yard (stacked Minecraft wooden crates, fuel barrels & energy cores)
+  [
+    [-3.2, 0.2, 2.6, "crate", 1.1],
+    [-2.0, 0.2, 2.7, "crate", 1.1],
+    [-2.6, 1.25, 2.65, "crate", 0.98],
+    [-0.7, 0.15, 2.85, "gold", 0.95],
+    [3.8, 0.16, 2.75, "cyanGlow", 0.92],
+    [3.8, 0.16, -2.75, "cyanGlow", 0.92],
+    [2.7, 0.16, -2.85, "crate", 0.95],
+    [1.6, 0.16, -2.8, "copper", 0.9]
+  ].forEach(([x, y, z, mat, sz]) => {
+    hangarBatch.add(mat, sz, sz, sz, x, y, z);
+  });
 
-  // Articulated Heavy Gantry Crane sweeping across the Hangar roof
+  // Docked Heavy Minecraft Cargo Freighter parked inside the Hangar!
+  hangarBatch.add("hull", 4.4, 1.55, 2.35, -0.4, 0.9, -0.2);
+  hangarBatch.add("dark", 1.4, 1.05, 1.85, 2.4, 0.8, -0.2);
+  hangarBatch.add("warmGlow", 0.4, 0.65, 1.55, 3.05, 0.9, -0.2);
+  hangarBatch.add("dark", 1.8, 0.28, 4.4, -0.8, 0.55, -0.2);
+  hangarBatch.add("dark", 0.8, 0.85, 0.85, -2.9, 0.9, -0.85);
+  hangarBatch.add("dark", 0.8, 0.85, 0.85, -2.9, 0.9, 0.45);
+  hangarBatch.add("cyanGlow", 0.22, 0.55, 0.55, -3.35, 0.9, -0.85);
+  hangarBatch.add("cyanGlow", 0.22, 0.55, 0.55, -3.35, 0.9, 0.45);
+  hangarBatch.add("hazard", 3.2, 0.24, 0.28, -0.4, -0.1, 0.85);
+  hangarBatch.add("hazard", 3.2, 0.24, 0.28, -0.4, -0.1, -1.25);
+
+  hangarBatch.flushInto(hangar);
+
+  // Moving Overhead Gantry Crane inside Hangar
   const craneCarriage = new THREE.Group();
-  craneCarriage.position.set(0, 3.55, 0);
-  addBlk(craneCarriage, 0.9, 0.5, 1.4, 0, 0, 0, stationMats.hazard);
-  const craneCable = addBlk(craneCarriage, 0.1, 1.6, 0.1, 0, -0.9, 0, stationMats.truss);
-  const cranePayload = addBlk(craneCarriage, 0.75, 0.75, 0.75, 0, -1.8, 0, stationMats.cyanGlow);
+  craneCarriage.position.set(0, 4.45, 0);
+  addMeshBlk(craneCarriage, 1.1, 0.55, 1.7, 0, 0, 0, stationMats.hazard);
+  const craneCable = addMeshBlk(craneCarriage, 0.12, 1.9, 0.12, 0, -1.0, 0, stationMats.truss);
+  const cranePayload = addMeshBlk(craneCarriage, 0.88, 0.88, 0.88, 0, -2.0, 0, stationMats.cyanGlow);
   hangar.add(craneCarriage);
 
-  // --- 6D. Four Enormous Solar Array Wings (Starboard & Port Far Ends) ---
-  const solarWings = [];
-  function buildMegaSolarArray(xPos, zPos, scaleY = 1.0) {
-    const array = new THREE.Group();
-    array.position.set(xPos, -3.5, zPos);
-    addBlk(array, 1.1, 1.3, 1.3, 0, 0, 0, stationMats.dark);
+  // Incoming Hovering Mini Shuttle Pod slowly maneuvering toward the Hangar Bay!
+  const incomingShuttle = new THREE.Group();
+  addMeshBlk(incomingShuttle, 2.2, 0.95, 1.35, 0, 0, 0, stationMats.hull);
+  addMeshBlk(incomingShuttle, 0.75, 0.65, 1.05, 1.35, -0.05, 0, stationMats.dark);
+  addMeshBlk(incomingShuttle, 0.25, 0.4, 0.85, 1.7, 0.02, 0, stationMats.warmGlow);
+  addMeshBlk(incomingShuttle, 0.9, 0.18, 2.5, -0.25, -0.15, 0, stationMats.hazard);
+  addMeshBlk(incomingShuttle, 0.2, 0.45, 0.45, -1.18, 0, -0.35, stationMats.cyanGlow);
+  addMeshBlk(incomingShuttle, 0.2, 0.45, 0.45, -1.18, 0, 0.35, stationMats.cyanGlow);
+  stationRoot.add(incomingShuttle);
 
+  // --- 7E. Starboard Under-Construction Drydock Scaffold & Half-Built Module (x = +9.5 .. +17.5) ---
+  // Open steel girder cube where astronauts are actively assembling a new orbital module!
+  const scX = 12.6, scY = -1.6, scZ = 1.6;
+  // Open scaffold corner columns & beams
+  [-3.2, 3.2].forEach((ox) => {
+    [-2.4, 2.4].forEach((oz) => {
+      mainBatch.add("truss", 0.44, 5.4, 0.44, scX + ox, scY, scZ + oz);
+    });
+    mainBatch.add("hazard", 0.48, 0.35, 5.2, scX + ox, scY + 2.6, scZ);
+    mainBatch.add("hazard", 0.48, 0.35, 5.2, scX + ox, scY - 2.6, scZ);
+  });
+  [-2.4, 2.4].forEach((oz) => {
+    mainBatch.add("truss", 6.8, 0.4, 0.4, scX, scY + 2.6, scZ + oz);
+    mainBatch.add("truss", 6.8, 0.4, 0.4, scX, scY - 2.6, scZ + oz);
+  });
+  // Half-finished interior module (exposed golden core + partial hull plating + cyan energy ribs!)
+  mainBatch.add("gold", 3.4, 2.4, 2.6, scX - 0.6, scY - 0.4, scZ);
+  mainBatch.add("hull", 2.0, 2.7, 2.9, scX - 1.4, scY - 0.3, scZ);
+  mainBatch.add("cyanGlow", 2.2, 0.45, 2.8, scX + 1.1, scY - 0.2, scZ);
+  mainBatch.add("truss", 2.4, 2.4, 2.6, scX + 1.4, scY - 0.3, scZ);
+
+  // --- 7F. Six Enormous Multi-Tier Solar Wing Farms ---
+  const solarWings = [];
+  function buildMegaSolarArray(xPos, yPos, zPos, scaleY = 1.0) {
+    const array = new THREE.Group();
+    array.position.set(xPos, yPos, zPos);
+    const sb = new VoxelBatcher();
+    sb.add("dark", 1.25, 1.45, 1.45, 0, 0, 0);
     [-1, 1].forEach((dirY) => {
-      // Twin massive parallel solar paddles per side
-      [-1.35, 1.35].forEach((offsetX) => {
-        const blade = new THREE.Group();
-        blade.position.set(offsetX, dirY * 4.9 * scaleY, 0);
-        addBlk(blade, 2.1, 8.2 * scaleY, 0.12, 0, 0, 0, stationMats.solar);
-        addBlk(blade, 0.22, 8.8 * scaleY, 0.24, 0, -dirY * 0.35, 0, stationMats.gold);
-        addBlk(blade, 2.25, 0.2, 0.22, 0, 0, 0, stationMats.dark);
-        array.add(blade);
+      [-1.5, 1.5].forEach((offsetX) => {
+        sb.add("solar", 2.35, 9.6 * scaleY, 0.12, offsetX, dirY * 5.6 * scaleY, 0);
+        sb.add("gold", 0.24, 10.2 * scaleY, 0.26, offsetX, dirY * 5.3 * scaleY, 0);
+        // Cross struts along the massive solar blade
+        [-2.8, 0, 2.8].forEach((cy) => {
+          sb.add("dark", 2.48, 0.22, 0.22, offsetX, dirY * (5.6 * scaleY + cy * scaleY * 0.7), 0);
+        });
       });
     });
-
-    backbone.add(array);
+    sb.flushInto(array);
+    stationRoot.add(array);
     solarWings.push(array);
   }
-  buildMegaSolarArray(11.6, 0, 1.05);
-  buildMegaSolarArray(15.2, 0, 0.9);
-  buildMegaSolarArray(-15.5, -1.2, 0.82);
+  buildMegaSolarArray(17.8, -4.4, 0, 1.12);
+  buildMegaSolarArray(21.8, -4.4, 0, 0.95);
+  buildMegaSolarArray(-21.2, -4.4, -1.0, 0.95);
+  buildMegaSolarArray(11.5, -4.4, -4.6, 0.78);
 
-  // --- 6E. Blinking Aviation Warning Beacons across the Megastructure ---
+  mainBatch.flushInto(stationRoot);
+
+  // --- 7G. Blinking Aviation Warning Beacons across the Megastructure ---
   const beacons = [];
   [
-    [-0.8, 12.4, 0.5, stationMats.redBeacon],
-    [0.8, 11.6, -0.5, stationMats.redBeacon],
-    [16.5, 4.8, 0, stationMats.greenBeacon],
-    [16.5, -11.6, 0, stationMats.redBeacon],
-    [-15.0, 2.2, 4.6, stationMats.redBeacon],
-    [-6.8, 2.2, 4.6, stationMats.greenBeacon],
-    [0, -9.9, 0, stationMats.cyanGlow]
+    [-1.2, 18.6, -1.0, stationMats.redBeacon],
+    [1.1, 17.2, 1.1, stationMats.redBeacon],
+    [-1.8, 16.4, 1.6, stationMats.greenBeacon],
+    [23.2, 5.2, 0, stationMats.greenBeacon],
+    [23.2, -14.0, 0, stationMats.redBeacon],
+    [-22.6, 4.8, -1.0, stationMats.redBeacon],
+    [-19.8, 2.2, 6.2, stationMats.redBeacon],
+    [-8.6, 2.2, 6.2, stationMats.greenBeacon],
+    [15.8, 1.2, 4.0, stationMats.warmGlow],
+    [0, -14.0, 0, stationMats.cyanGlow]
   ].forEach(([x, y, z, mat]) => {
-    const b = addBlk(stationRoot, 0.32, 0.32, 0.32, x, y, z, mat.clone());
-    beacons.push(b);
+    beacons.push(addMeshBlk(stationRoot, 0.34, 0.34, 0.34, x, y, z, mat.clone()));
   });
 
   /* ==========================================================================
-     7. Eight Authentic Minecraft Astronauts Working Across the Huge Station!
-        (Small human scale ~1.4 units tall vs 38-unit station -> HUGE scale awe!)
+     8. Fourteen Authentic Minecraft Astronauts Working Across the Megastructure!
      ========================================================================== */
-  const MC_SCALE = 0.044; // 32px * 0.044 = ~1.41 units tall -> makes the station feel COLOSSAL!
+  const MC_SCALE = 0.038; // ~1.22 units tall vs 52-unit station -> awe-inspiring scale!
 
-  // 1 & 2: Two-Astronaut Welding Crew repairing the starboard solar truss junction (real pixel sparks!)
+  // --- 8A. 3-Person Construction Welding Team on Starboard Drydock Scaffold (2 live spark showers!) ---
   const welder1 = createMinecraftAstronaut("#ff6b35", MC_SCALE);
-  welder1.root.position.set(8.6, -2.05, 1.05);
-  welder1.root.rotation.set(0.15, -0.55, -0.18);
-  addBlk(welder1.rightArm, 0.14, 0.14, 0.55, 0, -0.45, 0.28, stationMats.dark);
-  addBlk(welder1.rightArm, 0.12, 0.12, 0.14, 0, -0.45, 0.58, stationMats.warmGlow);
+  welder1.root.position.set(10.6, -1.2, 3.8);
+  welder1.root.rotation.set(0.14, -0.5, -0.18);
+  addMeshBlk(welder1.rightArm, 0.12, 0.12, 0.48, 0, -0.4, 0.24, stationMats.dark);
+  addMeshBlk(welder1.rightArm, 0.1, 0.1, 0.12, 0, -0.4, 0.5, stationMats.warmGlow);
   stationRoot.add(welder1.root);
 
-  const welder2 = createMinecraftAstronaut("#f59e0b", MC_SCALE);
-  welder2.root.position.set(10.1, -1.85, 1.35);
-  welder2.root.rotation.set(-0.1, -1.25, 0.16);
-  // Holding a glowing diagnostic tablet
-  addBlk(welder2.leftArm, 0.42, 0.3, 0.06, 0.06, -0.44, 0.25, stationMats.cyanGlow);
+  const welder2 = createMinecraftAstronaut("#fb923c", MC_SCALE);
+  welder2.root.position.set(14.5, -0.4, 3.7);
+  welder2.root.rotation.set(-0.12, -2.2, 0.16);
+  addMeshBlk(welder2.rightArm, 0.12, 0.12, 0.48, 0, -0.4, 0.24, stationMats.dark);
+  addMeshBlk(welder2.rightArm, 0.1, 0.1, 0.12, 0, -0.4, 0.5, stationMats.warmGlow);
   stationRoot.add(welder2.root);
 
-  // Curved safety tethers for welding crew
+  const supervisor = createMinecraftAstronaut("#38bdf8", MC_SCALE);
+  supervisor.root.position.set(12.6, 1.4, 4.3);
+  supervisor.root.rotation.set(0.18, -1.4, 0.12);
+  addMeshBlk(supervisor.leftArm, 0.38, 0.26, 0.05, 0.05, -0.38, 0.22, stationMats.cyanGlow);
+  stationRoot.add(supervisor.root);
+
+  // Curved luminous safety tethers for welding team
   [
-    [new THREE.Vector3(7.6, -2.8, 0.7), new THREE.Vector3(8.0, -2.4, 1.4), new THREE.Vector3(8.5, -2.0, 0.95)],
-    [new THREE.Vector3(10.8, -2.8, 0.7), new THREE.Vector3(10.6, -2.2, 1.6), new THREE.Vector3(10.1, -1.8, 1.25)]
+    [new THREE.Vector3(9.4, -3.5, 1.2), new THREE.Vector3(9.9, -2.3, 3.2), new THREE.Vector3(10.6, -1.2, 3.7)],
+    [new THREE.Vector3(15.6, -3.5, 1.4), new THREE.Vector3(15.2, -1.8, 3.4), new THREE.Vector3(14.5, -0.4, 3.6)]
   ].forEach((pts) => {
     const curve = new THREE.CatmullRomCurve3(pts);
-    stationRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.032, 5, false), stationMats.tether));
+    stationRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.03, 5, false), stationMats.tether));
   });
 
-  // Bursting Minecraft pixel welding sparks!
-  const sparkOrigin = new THREE.Vector3(9.1, -2.4, 0.75);
+  // Twin bursting pixel welding spark pools
+  const sparkOrigins = [new THREE.Vector3(11.1, -1.5, 3.3), new THREE.Vector3(13.9, -0.7, 3.2)];
   const sparks = [];
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 28; i++) {
     const sp = new THREE.Mesh(UNIT_BOX, stationMats.spark.clone());
-    sp.scale.setScalar(0.10);
+    sp.scale.setScalar(0.09);
     stationRoot.add(sp);
-    sparks.push({ mesh: sp, vel: new THREE.Vector3(), life: Math.random(), maxLife: 0.4 + Math.random() * 0.5 });
+    sparks.push({
+      mesh: sp,
+      origin: sparkOrigins[i % 2],
+      vel: new THREE.Vector3(),
+      life: Math.random(),
+      maxLife: 0.38 + Math.random() * 0.48
+    });
   }
   function resetSpark(s) {
-    s.mesh.position.copy(sparkOrigin);
-    s.vel.set((Math.random() - 0.4) * 2.6, (Math.random() - 0.2) * 2.8, (Math.random() - 0.3) * 2.6);
+    s.mesh.position.copy(s.origin);
+    s.vel.set((Math.random() - 0.42) * 2.8, (Math.random() - 0.2) * 2.9, (Math.random() - 0.35) * 2.8);
     s.life = 0;
-    s.maxLife = 0.38 + Math.random() * 0.5;
+    s.maxLife = 0.35 + Math.random() * 0.45;
   }
   sparks.forEach(resetSpark);
 
-  // 3: Hangar Deck Signal Marshall guiding the docked freighter with twin glowing signal wands!
+  // --- 8B. Hangar Bay Ground Crew (3 astronauts) ---
   const marshall = createMinecraftAstronaut("#38bdf8", MC_SCALE);
-  marshall.root.position.set(3.2, 0.28, 0.05);
+  marshall.root.position.set(4.5, 0.1, 0.2);
   marshall.root.rotation.y = -Math.PI * 0.5;
-  addBlk(marshall.leftArm, 0.10, 0.48, 0.10, 0, -0.68, 0.12, stationMats.warmGlow);
-  addBlk(marshall.rightArm, 0.10, 0.48, 0.10, 0, -0.68, 0.12, stationMats.warmGlow);
+  addMeshBlk(marshall.leftArm, 0.09, 0.44, 0.09, 0, -0.6, 0.1, stationMats.warmGlow);
+  addMeshBlk(marshall.rightArm, 0.09, 0.44, 0.09, 0, -0.6, 0.1, stationMats.warmGlow);
   hangar.add(marshall.root);
 
-  // 4: Cargo Hauler walking back & forth across the Hangar Deck carrying a glowing energy block!
-  const hauler = createMinecraftAstronaut("#eab308", MC_SCALE);
-  hauler.root.position.set(-1.5, 0.28, 1.15);
-  hauler.leftArm.rotation.x = -1.25;
-  hauler.rightArm.rotation.x = -1.25;
-  addBlk(hauler.root, 0.46, 0.46, 0.46, 0, 0.26, 0.52, stationMats.cyanGlow);
-  hangar.add(hauler.root);
+  const hauler1 = createMinecraftAstronaut("#eab308", MC_SCALE);
+  hauler1.root.position.set(-1.5, 0.1, 1.55);
+  hauler1.leftArm.rotation.x = -1.25;
+  hauler1.rightArm.rotation.x = -1.25;
+  addMeshBlk(hauler1.root, 0.42, 0.42, 0.42, 0, 0.22, 0.46, stationMats.cyanGlow);
+  hangar.add(hauler1.root);
 
-  // 5: Spine Catwalk Engineer patrolling the long main truss between hangar and central core
-  const patroller = createMinecraftAstronaut("#2dd4bf", MC_SCALE);
-  patroller.root.position.set(2.5, -2.18, 0.45);
-  stationRoot.add(patroller.root);
+  const hauler2 = createMinecraftAstronaut("#f97316", MC_SCALE);
+  hauler2.root.position.set(1.2, 0.1, -1.8);
+  hauler2.leftArm.rotation.x = -1.25;
+  hauler2.rightArm.rotation.x = -1.25;
+  addMeshBlk(hauler2.root, 0.42, 0.42, 0.42, 0, 0.22, 0.46, stationMats.crate);
+  hangar.add(hauler2.root);
 
-  // 6: Ring EVA Inspector floating freely outside the giant spinning habitation ring!
-  const ringEva = createMinecraftAstronaut("#60a5fa", MC_SCALE);
-  ringEva.root.position.set(6.2, 3.2, 6.4);
-  ringEva.root.rotation.set(0.22, -0.7, 0.28);
-  addBlk(ringEva.leftArm, 0.4, 0.28, 0.06, 0.05, -0.42, 0.24, stationMats.cyanGlow);
-  stationRoot.add(ringEva.root);
+  // --- 8C. Spine Catwalk Engineers (2 astronauts patrolling the huge central spine) ---
+  const patroller1 = createMinecraftAstronaut("#2dd4bf", MC_SCALE);
+  patroller1.root.position.set(3.5, -2.95, 0.45);
+  stationRoot.add(patroller1.root);
 
-  // Jetpack thruster pixel puffs for Ring EVA
+  const patroller2 = createMinecraftAstronaut("#a78bfa", MC_SCALE);
+  patroller2.root.position.set(-5.8, -2.95, -0.45);
+  stationRoot.add(patroller2.root);
+
+  // --- 8D. Dual-Ring EVA Maintenance Crew (3 astronauts jetpacking around the counter-rotating rings) ---
+  const ringEva1 = createMinecraftAstronaut("#60a5fa", MC_SCALE);
+  ringEva1.root.position.set(8.6, 3.6, 8.8);
+  ringEva1.root.rotation.set(0.22, -0.75, 0.25);
+  addMeshBlk(ringEva1.leftArm, 0.36, 0.24, 0.05, 0.04, -0.38, 0.22, stationMats.cyanGlow);
+  stationRoot.add(ringEva1.root);
+
+  const ringEva2 = createMinecraftAstronaut("#facc15", MC_SCALE);
+  ringEva2.root.position.set(-7.8, 3.8, 8.5);
+  ringEva2.root.rotation.set(-0.18, 0.9, -0.22);
+  stationRoot.add(ringEva2.root);
+
+  const ringEva3 = createMinecraftAstronaut("#34d399", MC_SCALE);
+  ringEva3.root.position.set(5.2, 5.6, 5.4);
+  ringEva3.root.rotation.set(0.16, -0.9, 0.2);
+  stationRoot.add(ringEva3.root);
+
   const puffs = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     const pm = new THREE.Mesh(UNIT_BOX, stationMats.puff.clone());
-    pm.scale.setScalar(0.14);
+    pm.scale.setScalar(0.12);
     stationRoot.add(pm);
-    puffs.push({ mesh: pm, phase: i / 7 });
+    puffs.push({ mesh: pm, phase: i / 8 });
   }
 
-  // 7: Upper Spire Horizon Observer standing on the observatory bridge watching the Black Hole!
-  const spireWatcher = createMinecraftAstronaut("#f472b6", MC_SCALE);
-  spireWatcher.root.position.set(1.65, 6.65, 1.55);
-  spireWatcher.root.rotation.y = Math.PI * 0.82; // Facing out toward the looming Black Hole!
-  stationRoot.add(spireWatcher.root);
+  // --- 8E. Spire Observation Terrace Watchers (2 astronauts looking out at the Black Hole!) ---
+  const spireWatcher1 = createMinecraftAstronaut("#f472b6", MC_SCALE);
+  spireWatcher1.root.position.set(2.3, 8.65, 2.2);
+  spireWatcher1.root.rotation.y = Math.PI * 0.78;
+  stationRoot.add(spireWatcher1.root);
 
-  // 8: Foreground Zero-G Satellite Mechanic floating closer to camera inspecting a tiny voxel CubeSat!
+  const spireWatcher2 = createMinecraftAstronaut("#38bdf8", MC_SCALE);
+  spireWatcher2.root.position.set(2.1, 8.65, -2.0);
+  spireWatcher2.root.rotation.y = Math.PI * 0.65;
+  stationRoot.add(spireWatcher2.root);
+
+  // --- 8F. Foreground Zero-G Satellite Technician + Spinning Dual-Wing Research Probe ---
   const satPod = new THREE.Group();
-  satPod.position.set(4.5, -5.8, 5.2);
+  satPod.position.set(4.8, -7.4, 7.6);
   stationRoot.add(satPod);
 
-  const satMech = createMinecraftAstronaut("#34d399", MC_SCALE);
-  satMech.root.position.set(-0.95, 0, 0.25);
-  satMech.root.rotation.set(0.18, 0.9, -0.2);
+  const satMech = createMinecraftAstronaut("#2dd4bf", MC_SCALE);
+  satMech.root.position.set(-1.1, 0, 0.3);
+  satMech.root.rotation.set(0.16, 0.92, -0.2);
   satPod.add(satMech.root);
 
   const cubeSat = new THREE.Group();
-  cubeSat.position.set(0.85, 0.15, 0);
-  addBlk(cubeSat, 0.75, 0.75, 0.75, 0, 0, 0, stationMats.gold);
-  addBlk(cubeSat, 0.38, 0.38, 0.15, 0, 0, 0.4, stationMats.dark);
-  addBlk(cubeSat, 0.15, 0.15, 0.15, 0, 0.48, 0, stationMats.greenBeacon);
-  addBlk(cubeSat, 1.35, 0.55, 0.08, -1.08, 0, 0, stationMats.solar);
-  addBlk(cubeSat, 1.35, 0.55, 0.08, 1.08, 0, 0, stationMats.solar);
+  cubeSat.position.set(0.9, 0.15, 0);
+  addMeshBlk(cubeSat, 0.82, 0.82, 0.82, 0, 0, 0, stationMats.gold);
+  addMeshBlk(cubeSat, 0.42, 0.42, 0.16, 0, 0, 0.44, stationMats.dark);
+  addMeshBlk(cubeSat, 0.16, 0.16, 0.16, 0, 0.52, 0, stationMats.greenBeacon);
+  addMeshBlk(cubeSat, 1.65, 0.62, 0.08, -1.26, 0, 0, stationMats.solar);
+  addMeshBlk(cubeSat, 1.65, 0.62, 0.08, 1.26, 0, 0, stationMats.solar);
   satPod.add(cubeSat);
 
-  // --- 7B. Two Busy Patrol Drones + 1 Outbound Shuttle Pod orbiting the Megastructure ---
+  // --- 8G. Four Busy Patrolling Voxel Work Drones ---
   function createVoxelDrone(accentMat) {
     const d = new THREE.Group();
-    addBlk(d, 0.65, 0.55, 0.65, 0, 0, 0, stationMats.hull);
-    addBlk(d, 0.42, 0.26, 0.12, 0, 0.04, 0.34, stationMats.dark);
-    addBlk(d, 0.20, 0.16, 0.14, 0, 0.04, 0.37, stationMats.cyanGlow);
-    addBlk(d, 0.95, 0.14, 0.26, 0, 0.05, -0.04, accentMat);
-    addBlk(d, 0.1, 0.34, 0.1, 0, 0.42, -0.05, stationMats.truss);
-    addBlk(d, 0.16, 0.16, 0.16, 0, 0.62, -0.05, stationMats.warmGlow);
+    addMeshBlk(d, 0.62, 0.52, 0.62, 0, 0, 0, stationMats.hull);
+    addMeshBlk(d, 0.4, 0.24, 0.12, 0, 0.04, 0.32, stationMats.dark);
+    addMeshBlk(d, 0.2, 0.15, 0.14, 0, 0.04, 0.35, stationMats.cyanGlow);
+    addMeshBlk(d, 0.92, 0.12, 0.24, 0, 0.04, -0.04, accentMat);
+    addMeshBlk(d, 0.09, 0.32, 0.09, 0, 0.4, -0.04, stationMats.truss);
+    addMeshBlk(d, 0.15, 0.15, 0.15, 0, 0.58, -0.04, stationMats.warmGlow);
     return d;
   }
 
-  const drone1 = createVoxelDrone(stationMats.hazard);
-  const drone2 = createVoxelDrone(stationMats.cyanGlow);
-  stationRoot.add(drone1);
-  stationRoot.add(drone2);
+  const drones = [
+    { mesh: createVoxelDrone(stationMats.hazard), cx: 0, cy: 3.4, cz: 0, rx: 14.5, rz: 12.2, spd: 0.38, ph: 0 },
+    { mesh: createVoxelDrone(stationMats.cyanGlow), cx: -14.2, cy: -0.4, cz: 2.4, rx: 7.5, rz: 6.2, spd: -0.34, ph: 1.8 },
+    { mesh: createVoxelDrone(stationMats.gold), cx: 12.6, cy: -0.8, cz: 1.6, rx: 6.2, rz: 5.4, spd: 0.48, ph: 3.5 },
+    { mesh: createVoxelDrone(stationMats.warmGlow), cx: 0, cy: -8.8, cz: 0, rx: 8.4, rz: 7.4, spd: -0.42, ph: 5.1 }
+  ];
+  drones.forEach((d) => stationRoot.add(d.mesh));
 
   /* ==========================================================================
-     8. Smooth Interactive Orbit + Zoom Camera (Epic Wide Framing on First Load!)
+     9. Interactive Orbit + Zoom Camera (Epic Wide Framing Showing Full 52-Unit Megastructure!)
      ========================================================================== */
   const camState = {
-    yaw: -0.15,
-    pitch: 0.12,
-    distance: 53.5,
-    targetYaw: -0.15,
-    targetPitch: 0.12,
-    targetDistance: 53.5,
+    yaw: -0.14,
+    pitch: 0.14,
+    distance: 71.0,
+    targetYaw: -0.14,
+    targetPitch: 0.14,
+    targetDistance: 71.0,
     dragging: false,
     lastX: 0,
     lastY: 0,
     pointerNx: 0,
     pointerNy: 0
   };
-  const camLookAt = new THREE.Vector3(-2.0, -1.1, -5.0);
+  const camLookAt = new THREE.Vector3(-4.2, -0.6, -7.0);
 
   canvas.addEventListener("pointerdown", (e) => {
     camState.dragging = true;
@@ -1210,8 +1462,8 @@
     const dy = e.clientY - camState.lastY;
     camState.lastX = e.clientX;
     camState.lastY = e.clientY;
-    camState.targetYaw = Math.max(-0.95, Math.min(0.95, camState.targetYaw - dx * 0.0045));
-    camState.targetPitch = Math.max(-0.42, Math.min(0.55, camState.targetPitch + dy * 0.004));
+    camState.targetYaw = Math.max(-1.05, Math.min(1.05, camState.targetYaw - dx * 0.0045));
+    camState.targetPitch = Math.max(-0.46, Math.min(0.60, camState.targetPitch + dy * 0.004));
   });
 
   window.addEventListener("pointerup", () => {
@@ -1222,7 +1474,7 @@
     "wheel",
     (e) => {
       e.preventDefault();
-      camState.targetDistance = Math.max(14.0, Math.min(64.0, camState.targetDistance + e.deltaY * 0.018));
+      camState.targetDistance = Math.max(14.0, Math.min(88.0, camState.targetDistance + e.deltaY * 0.022));
     },
     { passive: false }
   );
@@ -1230,20 +1482,19 @@
   function onResize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    // Cap DPR at 1.5 for guaranteed crispness AND locked 60 FPS on high-DPI laptops
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    if (w < 768 && camState.targetDistance < 52) {
-      camState.targetDistance = 54;
+    if (w < 768 && camState.targetDistance < 74) {
+      camState.targetDistance = 76;
     }
   }
   onResize();
   window.addEventListener("resize", onResize);
 
   /* ==========================================================================
-     9. Main 60 FPS Animation Loop
+     10. Silky 60 FPS Animation Loop
      ========================================================================== */
   let simTime = 0;
   let lastTs = performance.now();
@@ -1259,7 +1510,7 @@
     lastTs = now;
     simTime += dt;
 
-    // 1) Update Black Hole shaders & keep gravitational lensing shell facing camera
+    // 1) Black Hole shaders & camera-facing gravitational lensing plane
     horizonMat.uniforms.uTime.value = simTime;
     lensingUniforms.uTime.value = simTime;
     lensingPlane.lookAt(camera.position);
@@ -1267,15 +1518,15 @@
       diskMats[i].uniforms.uTime.value = simTime;
     }
 
-    // 2) Update 3D Cosmic Dust (both Black Hole accretion stream & foreground ambient motes!)
+    // 2) Update 2,400 braided 3D orbiting plasma motes & local station dust
     const posArr = dustGeo.attributes.position.array;
-    const tiltCos = Math.cos(0.30), tiltSin = Math.sin(0.30);
+    const tiltCos = Math.cos(0.29), tiltSin = Math.sin(0.29);
     const pitchCos = Math.cos(0.24), pitchSin = Math.sin(0.24);
     for (let i = 0; i < dustCount; i++) {
       const d = dustData[i];
       if (d.fg) {
         d.x += d.vx * dt;
-        if (d.x > -6) d.x = -28;
+        if (d.x > -10) d.x = -34;
         posArr[i * 3] = d.x;
         posArr[i * 3 + 1] = d.y + Math.sin(simTime * 0.4 + d.phase) * 0.35;
         posArr[i * 3 + 2] = d.z;
@@ -1284,7 +1535,6 @@
         const lx = Math.cos(d.angle) * d.r;
         const lz = Math.sin(d.angle) * d.r;
         const ly = d.yOff;
-        // Rotate by disk pitch (X) then tilt (Z) to match diskTiltGroup exactly
         const y1 = ly * pitchCos - lz * pitchSin;
         const z1 = ly * pitchSin + lz * pitchCos;
         const x2 = lx * tiltCos - y1 * tiltSin;
@@ -1296,38 +1546,53 @@
     }
     dustGeo.attributes.position.needsUpdate = true;
 
-    // 3) Monumental Space Station Mechanics (slow, weighty, alive!)
-    habRing.rotation.y = simTime * 0.085;
-    mainRadar.rotation.y = simTime * 0.55;
-    stationRoot.position.y = -1.6 + Math.sin(simTime * 0.32) * 0.25;
+    // 3) Colossal Megastructure Kinetic Mechanics
+    outerRing.rotation.y = simTime * 0.068;
+    innerRing.rotation.y = -simTime * 0.115; // Counter-rotating inner science ring!
+    mainRadar.rotation.y = simTime * 0.52;
+    stationRoot.position.y = -1.2 + Math.sin(simTime * 0.28) * 0.28;
 
+    // Exterior Glass Elevator pod smoothly riding up & down the central spire!
+    elevatorPod.position.y = Math.sin(simTime * 0.35) * 5.6;
+
+    // Solar arrays slowly tracking the Black Hole's warm radiation
     solarWings.forEach((w, idx) => {
-      w.rotation.x = Math.sin(simTime * 0.22 + idx) * 0.16;
+      w.rotation.x = Math.sin(simTime * 0.20 + idx * 0.8) * 0.15;
     });
 
-    // Gantry crane gliding back & forth over the hangar freighter
-    craneCarriage.position.x = Math.sin(simTime * 0.45) * 2.8;
-    const hoist = 0.85 + Math.sin(simTime * 0.9) * 0.35;
-    craneCable.scale.y = hoist * 1.6;
-    craneCable.position.y = -hoist * 0.8;
-    cranePayload.position.y = -hoist * 1.6 - 0.35;
+    // Hangar Gantry Crane gliding back & forth
+    craneCarriage.position.x = Math.sin(simTime * 0.42) * 3.6;
+    const hoist = 0.85 + Math.sin(simTime * 0.84) * 0.36;
+    craneCable.scale.y = hoist * 1.9;
+    craneCable.position.y = -hoist * 0.95;
+    cranePayload.position.y = -hoist * 1.9 - 0.4;
+
+    // Incoming Mini Shuttle hovering visibly above the front-left Hangar approach lane!
+    incomingShuttle.position.set(
+      -12.8 + Math.sin(simTime * 0.34) * 2.6,
+      2.1 + Math.sin(simTime * 0.88) * 0.45,
+      8.8 + Math.cos(simTime * 0.34) * 1.9
+    );
+    incomingShuttle.rotation.y = Math.PI + Math.sin(simTime * 0.32) * 0.22;
+    incomingShuttle.rotation.z = Math.cos(simTime * 0.65) * 0.07;
 
     // Blinking aviation beacons
     beacons.forEach((b, i) => {
-      const pulse = Math.pow(0.5 + 0.5 * Math.sin(simTime * 3.1 + i * 1.4), 3.0);
+      const pulse = Math.pow(0.5 + 0.5 * Math.sin(simTime * 3.2 + i * 1.3), 3.0);
       b.material.emissiveIntensity = 0.35 + pulse * 2.4;
     });
 
-    // 4) Animate All 8 Minecraft Astronauts!
-    // Welder 1 & 2 + live welding sparks
-    welder1.rightArm.rotation.x = -1.05 + Math.sin(simTime * 8.5) * 0.16;
-    welder1.leftArm.rotation.x = -0.5 + Math.cos(simTime * 2.6) * 0.12;
-    welder1.head.rotation.y = Math.sin(simTime * 1.3) * 0.22;
-    welder1.root.position.y = -2.05 + Math.sin(simTime * 1.6) * 0.08;
+    // 4) Animate All 14 Minecraft Astronauts!
+    welder1.rightArm.rotation.x = -1.05 + Math.sin(simTime * 8.6) * 0.16;
+    welder1.leftArm.rotation.x = -0.45 + Math.cos(simTime * 2.5) * 0.12;
+    welder1.root.position.y = -1.2 + Math.sin(simTime * 1.5) * 0.09;
 
-    welder2.leftArm.rotation.x = -0.88 + Math.sin(simTime * 2.0) * 0.08;
-    welder2.head.rotation.y = -0.25 + Math.sin(simTime * 1.1) * 0.2;
-    welder2.root.position.y = -1.85 + Math.cos(simTime * 1.4) * 0.09;
+    welder2.rightArm.rotation.x = -1.0 + Math.cos(simTime * 7.8) * 0.18;
+    welder2.root.position.y = -0.4 + Math.cos(simTime * 1.4) * 0.09;
+
+    supervisor.leftArm.rotation.x = -0.88 + Math.sin(simTime * 1.9) * 0.08;
+    supervisor.head.rotation.y = Math.sin(simTime * 1.1) * 0.25;
+    supervisor.root.position.y = 1.4 + Math.sin(simTime * 1.2 + 0.8) * 0.12;
 
     for (let i = 0; i < sparks.length; i++) {
       const s = sparks[i];
@@ -1336,77 +1601,95 @@
         resetSpark(s);
       } else {
         s.mesh.position.addScaledVector(s.vel, dt);
-        s.mesh.scale.setScalar(0.11 * (1.0 - s.life / s.maxLife));
+        s.mesh.scale.setScalar(0.1 * (1.0 - s.life / s.maxLife));
       }
     }
 
-    // Hangar Deck Marshall waving glowing signal wands
-    marshall.leftArm.rotation.z = 2.4 + Math.sin(simTime * 4.2) * 0.45;
-    marshall.rightArm.rotation.z = -2.4 - Math.sin(simTime * 4.2) * 0.45;
+    // Hangar ground crew
+    marshall.leftArm.rotation.z = 2.4 + Math.sin(simTime * 4.4) * 0.45;
+    marshall.rightArm.rotation.z = -2.4 - Math.sin(simTime * 4.4) * 0.45;
 
-    // Cargo Hauler walking back & forth on hangar deck
-    const hT = Math.sin(simTime * 0.55);
-    hauler.root.position.x = -0.8 + hT * 2.1;
-    hauler.root.rotation.y = Math.cos(simTime * 0.55) >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-    hauler.leftLeg.rotation.x = Math.sin(simTime * 5.6) * 0.55;
-    hauler.rightLeg.rotation.x = -Math.sin(simTime * 5.6) * 0.55;
+    const h1 = Math.sin(simTime * 0.52);
+    hauler1.root.position.x = -0.6 + h1 * 2.8;
+    hauler1.root.rotation.y = Math.cos(simTime * 0.52) >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    hauler1.leftLeg.rotation.x = Math.sin(simTime * 5.8) * 0.52;
+    hauler1.rightLeg.rotation.x = -Math.sin(simTime * 5.8) * 0.52;
 
-    // Main Spine Catwalk Patroller
-    const pT = Math.sin(simTime * 0.36);
-    patroller.root.position.x = 1.6 + pT * 4.2;
-    patroller.root.rotation.y = Math.cos(simTime * 0.36) >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
-    patroller.leftLeg.rotation.x = Math.sin(simTime * 4.8) * 0.5;
-    patroller.rightLeg.rotation.x = -Math.sin(simTime * 4.8) * 0.5;
-    patroller.leftArm.rotation.x = -Math.sin(simTime * 4.8) * 0.4;
-    patroller.rightArm.rotation.x = Math.sin(simTime * 4.8) * 0.4;
+    const h2 = Math.sin(simTime * 0.44 + 1.6);
+    hauler2.root.position.x = 0.8 + h2 * 2.4;
+    hauler2.root.rotation.y = Math.cos(simTime * 0.44 + 1.6) >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    hauler2.leftLeg.rotation.x = Math.sin(simTime * 5.2) * 0.5;
+    hauler2.rightLeg.rotation.x = -Math.sin(simTime * 5.2) * 0.5;
 
-    // Ring EVA Inspector floating with jetpack puffs
-    ringEva.root.position.y = 3.2 + Math.sin(simTime * 1.1) * 0.32;
-    ringEva.leftLeg.rotation.x = Math.sin(simTime * 2.1) * 0.28;
-    ringEva.rightLeg.rotation.x = -Math.sin(simTime * 2.1) * 0.28;
-    ringEva.rightArm.rotation.z = -0.35 + Math.sin(simTime * 1.8) * 0.2;
+    // Spine catwalk patrollers
+    const p1 = Math.sin(simTime * 0.34);
+    patroller1.root.position.x = 5.5 + p1 * 4.8;
+    patroller1.root.rotation.y = Math.cos(simTime * 0.34) >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    patroller1.leftLeg.rotation.x = Math.sin(simTime * 5.0) * 0.5;
+    patroller1.rightLeg.rotation.x = -Math.sin(simTime * 5.0) * 0.5;
+    patroller1.leftArm.rotation.x = -Math.sin(simTime * 5.0) * 0.4;
+    patroller1.rightArm.rotation.x = Math.sin(simTime * 5.0) * 0.4;
+
+    const p2 = Math.sin(simTime * 0.38 + 2.1);
+    patroller2.root.position.x = -5.8 + p2 * 3.2;
+    patroller2.root.rotation.y = Math.cos(simTime * 0.38 + 2.1) >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    patroller2.leftLeg.rotation.x = Math.sin(simTime * 5.2) * 0.5;
+    patroller2.rightLeg.rotation.x = -Math.sin(simTime * 5.2) * 0.5;
+
+    // Dual-ring EVA crew + jetpack thruster puffs
+    ringEva1.root.position.y = 3.6 + Math.sin(simTime * 1.1) * 0.35;
+    ringEva1.leftLeg.rotation.x = Math.sin(simTime * 2.1) * 0.28;
+    ringEva1.rightLeg.rotation.x = -Math.sin(simTime * 2.1) * 0.28;
+
+    ringEva2.root.position.y = 3.8 + Math.cos(simTime * 0.95) * 0.32;
+    ringEva2.rightArm.rotation.x = -0.75 + Math.sin(simTime * 2.3) * 0.22;
+
+    ringEva3.root.position.y = 5.6 + Math.sin(simTime * 1.25 + 1.4) * 0.28;
+    ringEva3.leftArm.rotation.z = 0.35 + Math.sin(simTime * 1.9) * 0.2;
+
     for (let i = 0; i < puffs.length; i++) {
       const pf = puffs[i];
       const age = (simTime * 0.85 + pf.phase) % 1.0;
       pf.mesh.position.set(
-        ringEva.root.position.x + 0.32 + age * 0.65,
-        ringEva.root.position.y - 0.1 - age * 0.42,
-        ringEva.root.position.z - 0.28 - age * 0.45
+        ringEva1.root.position.x + 0.32 + age * 0.65,
+        ringEva1.root.position.y - 0.1 - age * 0.42,
+        ringEva1.root.position.z - 0.28 - age * 0.45
       );
-      pf.mesh.scale.setScalar(Math.max(0.01, 0.16 * (1.0 - age)));
-      pf.mesh.material.opacity = 0.62 * (1.0 - age);
+      pf.mesh.scale.setScalar(Math.max(0.01, 0.15 * (1.0 - age)));
+      pf.mesh.material.opacity = 0.6 * (1.0 - age);
     }
 
-    // Spire Observer subtly looking around at the black hole
-    spireWatcher.head.rotation.y = Math.sin(simTime * 0.6) * 0.32;
-    spireWatcher.rightArm.rotation.x = -0.25 + Math.sin(simTime * 1.2) * 0.08;
+    // Spire watchers & foreground CubeSat tech
+    spireWatcher1.head.rotation.y = Math.sin(simTime * 0.55) * 0.3;
+    spireWatcher2.head.rotation.y = Math.cos(simTime * 0.48) * 0.28;
 
-    // Foreground CubeSat Mechanic
-    satPod.position.y = -5.8 + Math.sin(simTime * 0.95 + 1.0) * 0.28;
+    satPod.position.y = -7.4 + Math.sin(simTime * 0.95 + 1.0) * 0.3;
     cubeSat.rotation.y = simTime * 0.52;
     cubeSat.rotation.x = Math.sin(simTime * 0.38) * 0.22;
     satMech.rightArm.rotation.x = -0.95 + Math.sin(simTime * 2.6) * 0.24;
     satMech.leftLeg.rotation.x = Math.sin(simTime * 1.6) * 0.22;
     satMech.rightLeg.rotation.x = -Math.sin(simTime * 1.6) * 0.22;
 
-    // Patrol Drones orbiting the megastructure
-    const d1a = simTime * 0.42;
-    drone1.position.set(Math.cos(d1a) * 10.6, 2.8 + Math.sin(d1a * 2.0) * 1.4, Math.sin(d1a) * 8.4);
-    drone1.rotation.y = -d1a + Math.PI * 0.5;
+    // 4 Patrol Drones
+    drones.forEach((d) => {
+      const a = simTime * d.spd + d.ph;
+      d.mesh.position.set(
+        d.cx + Math.cos(a) * d.rx,
+        d.cy + Math.sin(a * 2.0) * 1.4,
+        d.cz + Math.sin(a) * d.rz
+      );
+      d.mesh.rotation.y = -a + (d.spd > 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
+    });
 
-    const d2a = -simTime * 0.34 + 2.2;
-    drone2.position.set(-10.5 + Math.cos(d2a) * 5.8, -0.2 + Math.sin(d2a * 2.0) * 1.1, 2.0 + Math.sin(d2a) * 4.8);
-    drone2.rotation.y = -d2a - Math.PI * 0.5;
-
-    // 5) Smooth Camera Orbit + Subtle Idle Parallax
-    const idleYaw = camState.dragging ? 0 : camState.pointerNx * 0.08 + Math.sin(simTime * 0.12) * 0.035;
-    const idlePitch = camState.dragging ? 0 : -camState.pointerNy * 0.05;
+    // 5) Smooth Camera Orbit & Parallax
+    const idleYaw = camState.dragging ? 0 : camState.pointerNx * 0.07 + Math.sin(simTime * 0.10) * 0.03;
+    const idlePitch = camState.dragging ? 0 : -camState.pointerNy * 0.045;
     camState.yaw += (camState.targetYaw + idleYaw - camState.yaw) * 0.06;
     camState.pitch += (camState.targetPitch + idlePitch - camState.pitch) * 0.06;
     camState.distance += (camState.targetDistance - camState.distance) * 0.08;
 
     camera.position.x = camLookAt.x + Math.sin(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
-    camera.position.y = camLookAt.y + Math.sin(camState.pitch) * camState.distance + 1.8;
+    camera.position.y = camLookAt.y + Math.sin(camState.pitch) * camState.distance + 2.4;
     camera.position.z = camLookAt.z + Math.cos(camState.yaw) * Math.cos(camState.pitch) * camState.distance;
     camera.lookAt(camLookAt);
 

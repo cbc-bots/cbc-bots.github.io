@@ -33,9 +33,9 @@
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x03050c);
-  scene.fog = new THREE.FogExp2(0x040711, 0.0038);
+  scene.fog = new THREE.FogExp2(0x040711, 0.0026);
 
-  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.25, 520);
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.25, 900);
 
   /* ==========================================================================
      1. Utility: Soft Glow Sprite & 16x16 Minecraft Pixel-Art Texture Factory
@@ -374,6 +374,8 @@
           inst.setMatrixAt(i, this.dummy.matrix);
         }
         inst.instanceMatrix.needsUpdate = true;
+        // Instances spread far from the group origin: default culling would drop whole zones when zoomed in
+        inst.frustumCulled = false;
         parent.add(inst);
       }
     }
@@ -526,10 +528,13 @@
         - 6-Layer Volumetric & Fine-Grooved Accretion Disk + Ethereal Outer Ring Tracks
         - Subtle Polar Gravitational Mist + 2,400 Multi-Band Orbiting Plasma Motes
      ========================================================================== */
-  const BH_POS = new THREE.Vector3(26.0, 5.5, -66.0);
+  // Pushed farther back and scaled up so the black hole keeps its apparent size beside the doubled station
+  const BH_POS = new THREE.Vector3(60.0, 16.0, -155.0);
+  const BH_SCALE = 2.1;
   const BH_RADIUS = 14.4;
   const bhGroup = new THREE.Group();
   bhGroup.position.copy(BH_POS);
+  bhGroup.scale.setScalar(BH_SCALE);
   scene.add(bhGroup);
 
   // Layer A: Bottomless Pitch-Black Event Horizon Sphere (explicit depth occluder)
@@ -840,7 +845,7 @@
   for (let i = 0; i < starCount; i++) {
     const theta = randStar() * Math.PI * 2;
     const phi = Math.acos(2 * randStar() - 1);
-    const dist = 175 + randStar() * 190;
+    const dist = 320 + randStar() * 260;
     starPos[i * 3] = dist * Math.sin(phi) * Math.cos(theta);
     starPos[i * 3 + 1] = dist * Math.cos(phi);
     starPos[i * 3 + 2] = dist * Math.sin(phi) * Math.sin(theta);
@@ -858,7 +863,8 @@
     new THREE.Points(
       starGeo,
       new THREE.PointsMaterial({
-        size: 1.55,
+        size: 2.5,
+        fog: false,
         map: softGlowTex,
         vertexColors: true,
         transparent: true,
@@ -906,7 +912,8 @@
       dustGeo,
       new THREE.PointsMaterial({
         color: 0xffe0b2,
-        size: 0.52,
+        size: 0.9,
+        fog: false,
         map: softGlowTex,
         transparent: true,
         opacity: 0.58,
@@ -922,15 +929,15 @@
   scene.add(new THREE.HemisphereLight(0x3a527c, 0x060811, 0.34));
 
   const bhSunLight = new THREE.DirectionalLight(0xffcf88, 3.25);
-  bhSunLight.position.set(28, 12, -56);
+  bhSunLight.position.set(60, 26, -150);
   scene.add(bhSunLight);
 
   const coolFill = new THREE.DirectionalLight(0x4a6da8, 0.48);
   coolFill.position.set(-28, 10, 32);
   scene.add(coolFill);
 
-  const bhBounceLight = new THREE.PointLight(0xffb860, 3.0, 68);
-  bhBounceLight.position.set(12, 3, -14);
+  const bhBounceLight = new THREE.PointLight(0xffb860, 3.0, 110);
+  bhBounceLight.position.set(22, 4, -22);
   scene.add(bhBounceLight);
 
   const hangarLight = new THREE.PointLight(0xffc96b, 2.8, 34);
@@ -947,7 +954,7 @@
      ========================================================================== */
   const stationRoot = new THREE.Group();
   stationRoot.position.set(-10.2, -1.2, 4.2);
-  stationRoot.rotation.set(0.13, 0.30, -0.06);
+  stationRoot.rotation.set(0.12, 0.22, -0.05);
   scene.add(stationRoot);
 
   const mainBatch = new VoxelBatcher();
@@ -1246,6 +1253,760 @@
   buildMegaSolarArray(-21.2, -4.4, -1.0, 0.95);
   buildMegaSolarArray(11.5, -4.4, -4.6, 0.78);
 
+  /* ==========================================================================
+     7H. EXPANSION — Doubled Megastructure (~110 units) with 7 New Zones
+         Biodome Farm · Habitat Tower B + Ring · Foundry · Capital Shipyard ·
+         Deep-Space Telescope · Front Spaceport Ring · End-Cap Comms Citadels
+     ========================================================================== */
+  // --- New Minecraft pixel textures ---
+  const texFarm = makePixelTexture(16, (ctx, s) => {
+    const r = seededRand(141);
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        if (y % 4 === 3) {
+          ctx.fillStyle = r() > 0.5 ? "#3b2414" : "#563620";
+        } else {
+          const t = r();
+          ctx.fillStyle = t > 0.82 ? "#d9c25a" : t > 0.5 ? "#62b23c" : t > 0.22 ? "#4c9631" : "#3a7a26";
+        }
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }, 3, 1);
+
+  const texLeaves = makePixelTexture(16, (ctx, s) => {
+    const r = seededRand(167);
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        const t = r();
+        ctx.fillStyle = t > 0.78 ? "#7fcf4e" : t > 0.45 ? "#4f9a32" : t > 0.18 ? "#3c7d27" : "#264f1a";
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  });
+
+  const texLog = makePixelTexture(16, (ctx, s) => {
+    const r = seededRand(181);
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        ctx.fillStyle = x % 4 === 0 ? "#4a3220" : r() > 0.5 ? "#6e4c2e" : "#5d3f25";
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  });
+
+  function drawCobble(ctx, s, seed) {
+    const r = seededRand(seed);
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        const v = Math.floor(98 + (r() - 0.5) * 44);
+        ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    ctx.fillStyle = "#3c3f45";
+    ctx.fillRect(0, 4, s, 1);
+    ctx.fillRect(0, 10, s, 1);
+    ctx.fillRect(5, 0, 1, 4);
+    ctx.fillRect(11, 5, 1, 5);
+    ctx.fillRect(3, 11, 1, 5);
+  }
+  const texStone = makePixelTexture(16, (ctx, s) => drawCobble(ctx, s, 199));
+
+  // Minecraft furnace: cobble body + glowing mouth (separate emissive mask so only the mouth glows)
+  const texFurnace = makePixelTexture(16, (ctx, s) => {
+    drawCobble(ctx, s, 211);
+    ctx.fillStyle = "#1c1d21";
+    ctx.fillRect(3, 7, 10, 7);
+    ctx.fillStyle = "#ff9a3c";
+    ctx.fillRect(4, 9, 8, 4);
+    ctx.fillStyle = "#ffe08a";
+    ctx.fillRect(5, 11, 6, 2);
+  });
+  const texFurnaceGlow = makePixelTexture(16, (ctx, s) => {
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(4, 9, 8, 4);
+  });
+
+  const texLava = makePixelTexture(16, (ctx, s) => {
+    const r = seededRand(223);
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        const t = r();
+        ctx.fillStyle = t > 0.72 ? "#ffe08a" : t > 0.36 ? "#ff9a2e" : "#d9531a";
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  });
+
+  const texVent = makePixelTexture(16, (ctx, s) => {
+    ctx.fillStyle = "#2a3039";
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = "#11151b";
+    for (let y = 3; y < 14; y += 2) ctx.fillRect(2, y, 12, 1);
+    ctx.fillStyle = "#5a6475";
+    ctx.fillRect(0, 0, s, 1);
+    ctx.fillRect(0, s - 1, s, 1);
+    ctx.fillRect(0, 0, 1, s);
+    ctx.fillRect(s - 1, 0, 1, s);
+  });
+
+  stationMats.farm = new THREE.MeshStandardMaterial({ map: texFarm, roughness: 0.92, metalness: 0.0 });
+  stationMats.leaves = new THREE.MeshStandardMaterial({ map: texLeaves, roughness: 0.88, metalness: 0.0 });
+  stationMats.log = new THREE.MeshStandardMaterial({ map: texLog, roughness: 0.9, metalness: 0.0 });
+  stationMats.stone = new THREE.MeshStandardMaterial({ map: texStone, roughness: 0.86, metalness: 0.05 });
+  stationMats.furnace = new THREE.MeshStandardMaterial({
+    map: texFurnace,
+    emissiveMap: texFurnaceGlow,
+    emissive: 0xff7a24,
+    emissiveIntensity: 1.4,
+    roughness: 0.82
+  });
+  stationMats.lava = new THREE.MeshStandardMaterial({
+    map: texLava,
+    emissiveMap: texLava,
+    emissive: 0xff7a20,
+    emissiveIntensity: 1.6,
+    roughness: 0.6
+  });
+  stationMats.vent = new THREE.MeshStandardMaterial({ map: texVent, roughness: 0.7, metalness: 0.4 });
+  stationMats.growLight = new THREE.MeshStandardMaterial({
+    color: 0xffd9f2,
+    emissive: 0xff7ad9,
+    emissiveIntensity: 1.5,
+    roughness: 0.3
+  });
+  stationMats.domeGlass = new THREE.MeshStandardMaterial({
+    map: texGlassDeck,
+    color: 0xbfe2ff,
+    emissive: 0x2c5a85,
+    emissiveIntensity: 0.35,
+    roughness: 0.15,
+    metalness: 0.3,
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false
+  });
+
+  // Scatter small machinery blocks (vents, pipes, antennas, lamps) across a rooftop for dense detail
+  function greeble(batch, cx, topY, cz, w, d, count, seed) {
+    const r = seededRand(seed);
+    const kinds = ["dark", "hull", "vent", "copper", "radiator", "dark", "hazard"];
+    for (let i = 0; i < count; i++) {
+      const gw = 0.25 + r() * 0.85;
+      const gd = 0.25 + r() * 0.85;
+      const gh = 0.15 + r() * 0.7;
+      const x = cx + (r() - 0.5) * Math.max(w - gw, 0.1);
+      const z = cz + (r() - 0.5) * Math.max(d - gd, 0.1);
+      batch.add(kinds[(r() * kinds.length) | 0], gw, gh, gd, x, topY + gh * 0.5, z);
+      if (r() > 0.8) {
+        const ah = 0.6 + r() * 1.5;
+        batch.add("truss", 0.1, ah, 0.1, x, topY + gh + ah * 0.5, z);
+        if (r() > 0.5) batch.add("warmGlow", 0.14, 0.14, 0.14, x, topY + gh + ah + 0.07, z);
+      }
+    }
+  }
+
+  const xb = new VoxelBatcher();
+  const XMC = 0.038;
+  const xDummy = new THREE.Object3D();
+  const xTmpV = new THREE.Vector3();
+  const xTmpCol = new THREE.Color();
+
+  // --- 7H-1. Spine extensions both sides (21 -> 52.6) + end-cap comms citadels ---
+  [-1, 1].forEach((side) => {
+    const cx = side * 36.8;
+    xb.add("truss", 31.6, 1.35, 1.55, cx, -4.4, 0);
+    xb.add("dark", 31.6, 0.34, 2.05, cx, -3.55, 0);
+    xb.add("cyanGlow", 31.6, 0.26, 0.26, cx, -4.4, 0.92);
+    xb.add("cyanGlow", 31.6, 0.26, 0.26, cx, -4.4, -0.92);
+    xb.add("copper", 31.6, 0.32, 0.32, cx, -5.25, 0.55);
+    xb.add("copper", 31.6, 0.32, 0.32, cx, -5.25, -0.55);
+    for (let k = 0; k < 11; k++) {
+      const sx = side * (22.6 + k * 2.9);
+      xb.add("dark", 0.48, 1.85, 2.25, sx, -4.4, 0);
+      if (k % 2 === 0) {
+        xb.add("hazard", 0.54, 0.36, 2.32, sx, -3.55, 0);
+        xb.add("vent", 1.6, 0.9, 1.6, sx, -5.9, 0);
+      }
+    }
+    const ex = side * 54.2;
+    xb.add("dark", 3.2, 4.2, 3.2, ex, -4.4, 0);
+    xb.add("windowBand", 3.32, 1.0, 3.32, ex, -3.6, 0);
+    xb.add("hazard", 3.4, 0.3, 3.4, ex, -2.2, 0);
+    xb.add("hull", 2.4, 1.2, 2.4, ex, -1.7, 0);
+    xb.add("truss", 0.45, 12.0, 0.45, ex, 4.9, 0);
+    xb.add("truss", 0.3, 7.0, 0.3, ex + side * 0.9, 2.4, 0.9);
+    [1.5, 4.5, 7.5].forEach((ay) => xb.add("hull", 1.8, 0.22, 0.22, ex, ay, 0));
+    xb.add("truss", 0.45, 8.0, 0.45, ex, -10.4, 0);
+    xb.add("hull", 1.6, 0.25, 1.6, ex, -14.2, 0);
+    greeble(xb, ex, -1.1, 0, 2.2, 2.2, 4, 900 + side);
+  });
+
+  // Lower utility conduit running the full length, braced back to the spine
+  xb.add("truss", 104, 0.7, 0.7, 0, -8.6, -5.4);
+  xb.add("copper", 104, 0.26, 0.26, 0, -8.0, -5.4);
+  for (let ux = -48; ux <= 48; ux += 6) {
+    xb.add("truss", 0.4, 4.2, 0.4, ux, -6.5, -5.4);
+    xb.add("truss", 0.4, 0.4, 4.6, ux, -4.6, -3.1);
+  }
+
+  // Extra rooftop machinery on the existing hangar
+  greeble(xb, -14.2, 2.29, -1.0, 10.6, 1.3, 12, 801);
+  greeble(xb, -14.2, 2.29, 5.8, 10.6, 1.0, 9, 802);
+
+  // --- 7H-2. WEST: Biodome Agricultural Complex (stepped glass ziggurat dome) ---
+  const BX = -33;
+  xb.add("dark", 12.4, 1.0, 10.4, BX, -2.9, 0);
+  xb.add("hazard", 12.6, 0.3, 0.4, BX, -2.35, 5.2);
+  xb.add("hazard", 12.6, 0.3, 0.4, BX, -2.35, -5.2);
+  [-3.4, 0, 3.4].forEach((fz) => xb.add("farm", 10.6, 0.4, 2.4, BX, -2.2, fz));
+  [-1.7, 1.7].forEach((wz) => xb.add("cyanGlow", 10.6, 0.16, 0.9, BX, -2.32, wz));
+  [[-4.2, -3.4], [-1.2, 3.4], [2.6, -3.4], [4.4, 3.4], [0.9, 0]].forEach(([tx, tz], i) => {
+    const h = 1.4 + (i % 2) * 0.6;
+    xb.add("log", 0.42, h, 0.42, BX + tx, -2.0 + h / 2, tz);
+    xb.add("leaves", 1.7, 1.2, 1.7, BX + tx, -2.0 + h + 0.4, tz);
+    xb.add("leaves", 1.0, 0.7, 1.0, BX + tx, -2.0 + h + 1.3, tz);
+  });
+  for (let i = 0; i < 5; i++) {
+    const hw = 6.0 - i * 1.05;
+    const hd = 5.0 - i * 0.9;
+    const y0 = -2.4 + i * 1.25;
+    const yc = y0 + 0.625;
+    const yt = y0 + 1.25;
+    xb.add("domeGlass", hw * 2, 1.25, 0.1, BX, yc, hd);
+    xb.add("domeGlass", hw * 2, 1.25, 0.1, BX, yc, -hd);
+    xb.add("domeGlass", 0.1, 1.25, hd * 2, BX + hw, yc, 0);
+    xb.add("domeGlass", 0.1, 1.25, hd * 2, BX - hw, yc, 0);
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => {
+      xb.add("truss", 0.2, 1.25, 0.2, BX + sx * hw, yc, sz * hd);
+    });
+    xb.add("truss", hw * 2 + 0.2, 0.16, 0.16, BX, yt, hd);
+    xb.add("truss", hw * 2 + 0.2, 0.16, 0.16, BX, yt, -hd);
+    xb.add("truss", 0.16, 0.16, hd * 2 + 0.2, BX + hw, yt, 0);
+    xb.add("truss", 0.16, 0.16, hd * 2 + 0.2, BX - hw, yt, 0);
+    if (i < 4) {
+      const nhw = 6.0 - (i + 1) * 1.05;
+      const nhd = 5.0 - (i + 1) * 0.9;
+      xb.add("domeGlass", hw * 2, 0.08, hd - nhd, BX, yt, (hd + nhd) / 2);
+      xb.add("domeGlass", hw * 2, 0.08, hd - nhd, BX, yt, -(hd + nhd) / 2);
+      xb.add("domeGlass", hw - nhw, 0.08, nhd * 2, BX + (hw + nhw) / 2, yt, 0);
+      xb.add("domeGlass", hw - nhw, 0.08, nhd * 2, BX - (hw + nhw) / 2, yt, 0);
+      xb.add("growLight", hw * 2 - 0.8, 0.08, 0.16, BX, yt - 0.12, nhd + 0.2);
+      xb.add("growLight", hw * 2 - 0.8, 0.08, 0.16, BX, yt - 0.12, -nhd - 0.2);
+    } else {
+      xb.add("domeGlass", hw * 2, 0.08, hd * 2, BX, yt, 0);
+      xb.add("growLight", hw * 1.2, 0.08, 0.2, BX, yt - 0.12, 0);
+    }
+  }
+  [-1, 1].forEach((s) => {
+    const ax = BX + s * 7.6;
+    xb.add("hull", 2.6, 2.6, 3.2, ax, -2.1, 0);
+    xb.add("windowBand", 2.72, 0.85, 3.32, ax, -1.8, 0);
+    xb.add("vent", 1.5, 0.3, 1.5, ax, -0.65, 0);
+    greeble(xb, ax, -0.8, 0, 2.4, 3.0, 5, 400 + s);
+  });
+
+  // --- 7H-3. FAR WEST: Habitat Tower B with its own counter-rotating ring ---
+  const TBX = -45;
+  xb.add("hull", 3.0, 21.0, 3.0, TBX, 5.6, 0);
+  [-1.0, 3.2, 7.4, 11.6].forEach((wy) => xb.add("windowBand", 3.14, 1.2, 3.14, TBX, wy, 0));
+  [1.1, 5.3, 9.5, 13.7].forEach((dy) => xb.add("dark", 3.5, 0.55, 3.5, TBX, dy, 0));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    xb.add("truss", 0.6, 20.0, 0.6, TBX + sx * 1.75, 5.6, sz * 1.75);
+    xb.add("copper", 0.26, 18.0, 0.26, TBX + sx * 1.62, 5.0, sz * 0.9);
+  });
+  xb.add("dark", 4.6, 1.0, 4.6, TBX, 16.6, 0);
+  xb.add("glass", 3.8, 1.4, 3.8, TBX, 17.8, 0);
+  xb.add("hull", 2.6, 0.8, 2.6, TBX, 18.9, 0);
+  xb.add("windowBand", 2.72, 0.5, 2.72, TBX, 18.9, 0);
+  xb.add("truss", 0.3, 6.0, 0.3, TBX, 22.3, 0);
+  xb.add("truss", 0.22, 3.6, 0.22, TBX + 0.9, 21.1, 0.7);
+  xb.add("hull", 1.4, 0.2, 0.2, TBX, 21.0, 0);
+  greeble(xb, TBX, 19.3, 0, 2.4, 2.4, 6, 501);
+  xb.add("dark", 4.2, 2.0, 4.2, TBX, -5.8, 0);
+  xb.add("cyanGlow", 2.6, 1.6, 2.6, TBX, -7.6, 0);
+  xb.add("truss", 3.2, 0.3, 3.2, TBX, -7.6, 0);
+  xb.add("copper", 1.5, 1.0, 1.5, TBX, -8.9, 0);
+
+  const ringB = new THREE.Group();
+  ringB.position.set(TBX, 6.4, 0);
+  stationRoot.add(ringB);
+  const rbb = new VoxelBatcher();
+  const RB_SEGS = 18;
+  const RB_R = 7.2;
+  for (let i = 0; i < RB_SEGS; i++) {
+    const a = (i / RB_SEGS) * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const ry = -a;
+    rbb.add("hull", 1.8, 2.0, 2.65, ca * RB_R, 0, sa * RB_R, 0, ry, 0);
+    rbb.add("dark", 1.96, 0.3, 2.72, ca * RB_R, 0.95, sa * RB_R, 0, ry, 0);
+    rbb.add("dark", 1.96, 0.3, 2.72, ca * RB_R, -0.95, sa * RB_R, 0, ry, 0);
+    rbb.add("windowBand", 1.94, 0.72, 2.1, ca * RB_R, 0, sa * RB_R, 0, ry, 0);
+    if (i % 2 === 0) {
+      rbb.add("glass", 0.6, 0.9, 1.2, ca * (RB_R + 1.15), 0.1, sa * (RB_R + 1.15), 0, ry, 0);
+    } else {
+      rbb.add("radiator", 0.5, 0.12, 1.6, ca * (RB_R + 1.05), 0.9, sa * (RB_R + 1.05), 0, ry, 0);
+    }
+    if (i % 3 === 0) {
+      rbb.add("truss", 5.0, 0.7, 0.8, ca * 3.75, 0, sa * 3.75, 0, ry, 0);
+      rbb.add("cyanGlow", 4.6, 0.18, 0.18, ca * 3.75, -0.45, sa * 3.75, 0, ry, 0);
+    }
+  }
+  rbb.flushInto(ringB);
+
+  // --- 7H-4. EAST: Foundry & Ore Refinery (Minecraft furnaces, lava flues, silos, conveyor) ---
+  const FX = 31;
+  xb.add("dark", 10.4, 1.0, 8.6, FX, -2.9, 0);
+  xb.add("hazard", 10.6, 0.3, 0.4, FX, -2.35, 4.3);
+  xb.add("hazard", 10.6, 0.3, 0.4, FX, -2.35, -4.3);
+  for (let k = 0; k < 3; k++) {
+    const fx = FX - 3.6 + k * 2.2;
+    xb.add("furnace", 1.6, 1.6, 1.6, fx, -1.6, 2.2);
+    xb.add("lava", 1.15, 0.16, 1.15, fx, -0.74, 2.2);
+  }
+  [
+    [-4.0, "stone", 1.3, 6.2, true],
+    [-1.8, "copper", 1.8, 4.6, false],
+    [0.6, "gold", 1.8, 4.2, false],
+    [2.8, "stone", 1.3, 7.6, true],
+    [4.45, "stone", 1.2, 3.2, false]
+  ].forEach(([dx, mat, w, h, chimney]) => {
+    const x = FX + dx;
+    const z = -2.6;
+    xb.add(mat, w, h, w, x, -2.4 + h / 2, z);
+    xb.add("dark", w + 0.25, 0.32, w + 0.25, x, -2.4 + h - 0.05, z);
+    xb.add("dark", w + 0.2, 0.3, w + 0.2, x, -2.4 + h * 0.35, z);
+    if (chimney) xb.add("lava", w * 0.6, 0.12, w * 0.6, x, -2.4 + h + 0.16, z);
+  });
+  [-1.8, 0.6].forEach((px) => {
+    xb.add("copper", 0.3, 0.3, 4.4, FX + px, 1.0, -0.4);
+    xb.add("copper", 0.3, 1.7, 0.3, FX + px, 0.15, 1.8);
+  });
+  xb.add("hull", 2.4, 2.2, 2.4, FX + 3.6, -1.3, 1.5);
+  xb.add("windowBand", 2.52, 0.7, 2.52, FX + 3.6, -1.0, 1.5);
+  xb.add("glass", 2.0, 0.5, 2.0, FX + 3.6, 0.05, 1.5);
+  xb.add("dark", 9.4, 0.3, 0.9, FX, -2.25, 3.6);
+  xb.add("hazard", 9.4, 0.12, 0.12, FX, -2.06, 4.05);
+  xb.add("hazard", 9.4, 0.12, 0.12, FX, -2.06, 3.15);
+  greeble(xb, FX - 1.2, -2.4, -1.0, 6.4, 1.2, 10, 313);
+
+  const foundryLight = new THREE.PointLight(0xff8a3a, 2.2, 20);
+  foundryLight.position.set(FX - 1, 0.5, 3.4);
+  stationRoot.add(foundryLight);
+
+  const ORE_COUNT = 12;
+  const oreMesh = new THREE.InstancedMesh(UNIT_BOX, stationMats.gold, ORE_COUNT);
+  oreMesh.frustumCulled = false;
+  stationRoot.add(oreMesh);
+
+  // --- 7H-5. FAR EAST: Capital Ship Shipyard cradle (half-plated warship under construction) ---
+  const SYY = -12.6;
+  [37, 41.5, 46, 50.5].forEach((gx) => {
+    xb.add("truss", 0.6, 0.6, 7.4, gx, -5.4, 0);
+    xb.add("truss", 0.6, 0.6, 7.4, gx, -16.2, 0);
+    xb.add("hazard", 0.62, 0.12, 7.4, gx, -15.84, 0);
+    [-3.4, 3.4].forEach((gz) => xb.add("truss", 0.55, 10.8, 0.55, gx, -10.8, gz));
+  });
+  [-3.4, 3.4].forEach((gz) => {
+    xb.add("truss", 14.6, 0.45, 0.45, 43.75, -16.2, gz);
+    xb.add("truss", 14.6, 0.45, 0.45, 43.75, -5.4, gz);
+  });
+  xb.add("hull", 9.0, 3.0, 4.0, 41.0, SYY, 0);
+  xb.add("dark", 9.2, 0.5, 4.2, 41.0, SYY + 1.45, 0);
+  xb.add("dark", 9.2, 0.5, 4.2, 41.0, SYY - 1.45, 0);
+  xb.add("windowBand", 9.1, 0.7, 4.1, 41.0, SYY + 0.35, 0);
+  xb.add("hazard", 9.1, 0.25, 4.12, 41.0, SYY - 0.75, 0);
+  for (let rx = 46.0; rx <= 50.01; rx += 1.0) xb.add("truss", 0.32, 3.0, 4.0, rx, SYY, 0);
+  xb.add("dark", 5.4, 0.5, 1.2, 48.2, SYY - 1.3, 0);
+  xb.add("dark", 5.4, 0.4, 0.8, 48.2, SYY + 1.35, 0);
+  xb.add("gold", 4.4, 1.5, 1.9, 48.2, SYY, 0);
+  xb.add("cyanGlow", 1.0, 1.0, 2.1, 47.2, SYY, 0);
+  xb.add("hull", 2.2, 2.4, 0.2, 46.8, SYY + 0.1, 2.12);
+  xb.add("hazard", 2.2, 0.2, 0.22, 46.8, SYY + 1.35, 2.12);
+  xb.add("hull", 1.6, 2.4, 3.2, 51.3, SYY - 0.1, 0);
+  xb.add("hull", 1.0, 1.5, 2.0, 52.6, SYY - 0.25, 0);
+  xb.add("glass", 0.2, 0.5, 1.4, 53.15, SYY - 0.1, 0);
+  xb.add("hull", 2.6, 1.8, 2.2, 38.6, SYY + 2.6, 0);
+  xb.add("glass", 2.7, 0.55, 2.3, 38.6, SYY + 2.95, 0);
+  xb.add("dark", 2.0, 0.3, 1.8, 38.6, SYY + 3.65, 0);
+  xb.add("truss", 0.2, 1.8, 0.2, 38.6, SYY + 4.7, 0);
+  xb.add("dark", 1.8, 3.4, 4.4, 35.7, SYY, 0);
+  [-1.3, 0, 1.3].forEach((ez) => {
+    xb.add("copper", 0.5, 1.15, 1.15, 34.55, SYY, ez);
+    xb.add("cyanGlow", 0.16, 0.85, 0.85, 34.22, SYY, ez);
+  });
+  greeble(xb, 41.0, SYY + 1.7, 0, 8.2, 3.4, 12, 611);
+
+  const shipyardLight = new THREE.PointLight(0x9fe8ff, 1.6, 20);
+  shipyardLight.position.set(44, -12, 5);
+  stationRoot.add(shipyardLight);
+
+  // --- 7H-6. REAR: Perpendicular spine to the Deep-Space Telescope Observatory ---
+  const TX = 24;
+  const TZ = -39.5;
+  xb.add("truss", 1.4, 1.25, 34.6, TX, -4.4, -17.6);
+  xb.add("dark", 2.0, 0.34, 34.0, TX, -3.55, -17.6);
+  xb.add("cyanGlow", 0.26, 0.26, 34.0, TX + 0.85, -4.4, -17.6);
+  xb.add("cyanGlow", 0.26, 0.26, 34.0, TX - 0.85, -4.4, -17.6);
+  for (let rz = -3; rz >= -33; rz -= 3) xb.add("dark", 2.25, 1.8, 0.45, TX, -4.4, rz);
+  xb.add("dark", 9.0, 1.2, 9.0, TX, -4.6, TZ);
+  xb.add("truss", 8.4, 1.0, 8.4, TX, -5.7, TZ);
+  xb.add("hazard", 9.2, 0.3, 0.4, TX, -3.9, TZ + 4.5);
+  xb.add("hazard", 9.2, 0.3, 0.4, TX, -3.9, TZ - 4.5);
+  xb.add("hull", 3.8, 2.2, 3.8, TX, -2.9, TZ);
+  xb.add("windowBand", 3.92, 0.7, 3.92, TX, -2.7, TZ);
+  [[-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2]].forEach(([dx, dz]) => {
+    xb.add("truss", 0.3, 3.2, 0.3, TX + dx, -2.4, TZ + dz);
+    xb.add("hull", 1.8, 1.2, 0.18, TX + dx, -0.6, TZ + dz, 0.3, 0.6, 0);
+    xb.add("gold", 1.2, 0.8, 0.2, TX + dx, -0.6, TZ + dz + 0.05, 0.3, 0.6, 0);
+  });
+  greeble(xb, TX + 2.6, -4.0, TZ + 3.0, 2.6, 2.4, 8, 707);
+
+  buildMegaSolarArray(TX, -4.4, -12, 0.85);
+  buildMegaSolarArray(TX, -4.4, -22, 0.85);
+  [solarWings[solarWings.length - 1], solarWings[solarWings.length - 2]].forEach((w) => {
+    w.rotation.order = "YXZ"; // yaw first so the tracking tilt still tips the blades out of plane
+    w.rotation.y = Math.PI / 2;
+  });
+
+  const scopeTurret = new THREE.Group();
+  scopeTurret.position.set(TX, -1.8, TZ);
+  stationRoot.add(scopeTurret);
+  addMeshBlk(scopeTurret, 2.6, 0.9, 2.6, 0, 0, 0, stationMats.dark);
+  addMeshBlk(scopeTurret, 0.5, 1.6, 2.0, -1.1, 0.9, 0, stationMats.truss);
+  addMeshBlk(scopeTurret, 0.5, 1.6, 2.0, 1.1, 0.9, 0, stationMats.truss);
+  const scope = new THREE.Group();
+  scope.position.set(0, 1.5, 0);
+  scopeTurret.add(scope);
+  const scb = new VoxelBatcher();
+  scb.add("hull", 1.7, 1.7, 9.0, 0, 0, -2.6);
+  [-6.4, -4.2, -2.0, 0.4].forEach((z) => scb.add("dark", 2.0, 2.0, 0.35, 0, 0, z));
+  scb.add("cyanGlow", 1.35, 1.35, 0.12, 0, 0, -7.12);
+  scb.add("gold", 1.3, 1.3, 1.2, 0, 0, 2.4);
+  scb.add("truss", 0.3, 0.3, 4.0, 0.95, 0.8, -3.0);
+  scb.add("hull", 0.6, 0.6, 2.2, 0.95, 0.8, -3.6);
+  scb.flushInto(scope);
+
+  // --- 7H-7. FRONT: Spaceport Docking Ring with berthed ships ---
+  const SPX = -26;
+  const SPY = -11.5;
+  const SPZ = 13;
+  xb.add("truss", 1.0, 7.1, 1.0, SPX, -7.95, 0);
+  xb.add("cyanGlow", 0.22, 7.1, 0.22, SPX + 0.6, -7.95, 0);
+  xb.add("truss", 1.0, 1.0, 6.2, SPX, SPY, 3.0);
+  xb.add("cyanGlow", 0.22, 0.22, 6.2, SPX, SPY + 0.6, 3.0);
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    xb.add("dark", 1.6, 0.6, 2.1, SPX + ca * 6.2, SPY, SPZ + sa * 6.2, 0, -a, 0);
+    xb.add("hazard", 0.28, 0.1, 2.1, SPX + ca * 6.85, SPY + 0.35, SPZ + sa * 6.85, 0, -a, 0);
+    if (i % 2 === 0) xb.add("cyanGlow", 0.25, 0.12, 0.25, SPX + ca * 5.6, SPY + 0.36, SPZ + sa * 5.6);
+  }
+  xb.add("hull", 3.4, 2.4, 3.4, SPX, SPY + 0.5, SPZ);
+  xb.add("windowBand", 3.52, 0.8, 3.52, SPX, SPY + 0.6, SPZ);
+  xb.add("glass", 2.4, 0.8, 2.4, SPX, SPY + 2.1, SPZ);
+  xb.add("truss", 0.25, 2.6, 0.25, SPX, SPY + 3.7, SPZ);
+  [0.25, 0.75, 1.25, 1.75].forEach((f) => {
+    const a = f * Math.PI;
+    xb.add("truss", 3.8, 0.4, 0.6, SPX + Math.cos(a) * 3.6, SPY, SPZ + Math.sin(a) * 3.6, 0, -a, 0);
+  });
+  [0.45, 1.57, 2.7, 4.3].forEach((a, idx) => {
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const at = (r) => [SPX + ca * r, SPZ + sa * r];
+    let [x, z] = at(8.4);
+    xb.add("truss", 3.0, 0.5, 0.6, x, SPY, z, 0, -a, 0);
+    [x, z] = at(10.0);
+    xb.add("cyanGlow", 0.3, 0.9, 0.9, x, SPY, z, 0, -a, 0);
+    if (idx === 3) return; // empty berth awaiting the next arrival
+    [x, z] = at(12.0);
+    xb.add("hull", 3.4, 1.15, 1.5, x, SPY, z, 0, -a, 0);
+    [x, z] = at(11.8);
+    xb.add("dark", 1.2, 0.2, 3.4, x, SPY - 0.2, z, 0, -a, 0);
+    [x, z] = at(13.85);
+    xb.add("warmGlow", 0.3, 0.6, 1.1, x, SPY + 0.05, z, 0, -a, 0);
+    [x, z] = at(12.2);
+    xb.add(idx === 1 ? "hazard" : "gold", 0.8, 0.5, 0.9, x, SPY + 0.8, z, 0, -a, 0);
+  });
+  greeble(xb, SPX, SPY + 1.7, SPZ, 3.2, 3.2, 5, 1301);
+
+  const biodomeLight = new THREE.PointLight(0xffe6f4, 1.4, 16);
+  biodomeLight.position.set(BX, 1.5, 0);
+  stationRoot.add(biodomeLight);
+
+  xb.flushInto(stationRoot);
+
+  // --- 7H-8. Chasing runway light strips along the whole spine deck (1 instanced draw call) ---
+  const chaserX = [];
+  const chaserZ = [];
+  const skipChaser = (x) =>
+    Math.abs(x) < 2.9 ||
+    (x > -42.1 && x < -23.9) ||
+    Math.abs(x + 45) < 2.2 ||
+    (x > 25.6 && x < 36.4) ||
+    Math.abs(x) > 52.4;
+  for (let x = -52.0; x <= 52.0; x += 0.8) {
+    if (skipChaser(x)) continue;
+    chaserX.push(x, x);
+    chaserZ.push(1.08, -1.08);
+  }
+  const chaser = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.16, 0.1, 0.16),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    chaserX.length
+  );
+  chaser.frustumCulled = false;
+  for (let i = 0; i < chaserX.length; i++) {
+    xDummy.position.set(chaserX[i], -3.33, chaserZ[i]);
+    xDummy.rotation.set(0, 0, 0);
+    xDummy.scale.set(1, 1, 1);
+    xDummy.updateMatrix();
+    chaser.setMatrixAt(i, xDummy.matrix);
+    chaser.setColorAt(i, xTmpCol.setRGB(0.2, 0.2, 0.2));
+  }
+  stationRoot.add(chaser);
+
+  // --- 7H-9. Shipyard welding sparks (instanced pool) + safety tethers ---
+  const xSparkOrigins = [
+    new THREE.Vector3(46.8, -12.5, 2.35),
+    new THREE.Vector3(49.3, -10.8, 0.9),
+    new THREE.Vector3(42.6, -14.4, 2.15),
+    new THREE.Vector3(51.3, -12.3, -1.75)
+  ];
+  const xSparkMesh = new THREE.InstancedMesh(UNIT_BOX, stationMats.spark, 40);
+  xSparkMesh.frustumCulled = false;
+  stationRoot.add(xSparkMesh);
+  const xSparks = [];
+  function xResetSpark(s) {
+    s.p.copy(s.o);
+    s.v.set((Math.random() - 0.5) * 2.8, (Math.random() - 0.3) * 2.8, (Math.random() - 0.5) * 2.8);
+    s.life = 0;
+    s.max = 0.35 + Math.random() * 0.45;
+  }
+  for (let i = 0; i < 40; i++) {
+    const s = { o: xSparkOrigins[i % 4], p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, max: 0.5 };
+    xResetSpark(s);
+    s.life = Math.random() * s.max;
+    xSparks.push(s);
+  }
+  [
+    [[46, -9.6, 3.4], [46.5, -10.8, 3.7], [46.8, -12.0, 3.1]],
+    [[41.5, -15.6, 3.4], [42.0, -15.2, 3.3], [42.6, -14.4, 2.8]],
+    [[50.5, -13.6, -3.4], [51.0, -12.8, -3.1], [51.3, -11.9, -2.5]]
+  ].forEach((pts) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+    stationRoot.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.03, 5, false), stationMats.tether));
+  });
+
+  // --- 7H-10. Extra aviation beacons on the new zones ---
+  const xBeacons = [];
+  [
+    [54.2, 11.1, 0, stationMats.redBeacon],
+    [-54.2, 11.1, 0, stationMats.redBeacon],
+    [TBX, 25.5, 0, stationMats.redBeacon],
+    [SPX, SPY + 5.2, SPZ, stationMats.greenBeacon],
+    [53.4, SYY - 0.1, 0, stationMats.greenBeacon],
+    [FX + 2.8, 5.6, -2.6, stationMats.redBeacon],
+    [TX, 0.9, TZ + 3.2, stationMats.greenBeacon]
+  ].forEach(([x, y, z, mat]) => {
+    xBeacons.push(addMeshBlk(stationRoot, 0.34, 0.34, 0.34, x, y, z, mat.clone()));
+  });
+
+  // --- 7H-11. Inter-zone shuttle traffic on closed flight loops ---
+  function makeShuttle(accentMat) {
+    const g = new THREE.Group();
+    addMeshBlk(g, 0.95, 0.62, 2.2, 0, 0, 0, stationMats.hull);
+    addMeshBlk(g, 0.62, 0.34, 0.28, 0, 0.08, 1.18, stationMats.warmGlow);
+    addMeshBlk(g, 2.3, 0.12, 0.8, 0, -0.08, -0.25, accentMat);
+    addMeshBlk(g, 0.28, 0.28, 0.2, -0.28, 0, -1.18, stationMats.cyanGlow);
+    addMeshBlk(g, 0.28, 0.28, 0.2, 0.28, 0, -1.18, stationMats.cyanGlow);
+    addMeshBlk(g, 0.1, 0.4, 0.5, 0, 0.45, -0.7, accentMat);
+    return g;
+  }
+  const xShuttles = [
+    { mat: stationMats.hazard, spd: 0.028, pts: [[-14, -0.5, 10], [-22, -6, 17], [-31, -9, 22], [-20, -14, 25], [-9, -7, 15]] },
+    { mat: stationMats.copper, spd: 0.032, pts: [[34, -1, 9], [46, -6, 10], [56, -10, 5], [45, -18, 7], [32, -10, 9]] },
+    { mat: stationMats.cyanGlow, spd: 0.012, pts: [[-54, 10, 20], [0, 16, 24], [54, 8, 16], [34, 12, -26], [-32, 14, -22]] },
+    { mat: stationMats.gold, spd: 0.03, pts: [[-54, 12, 9], [-40, 8, 11], [-30, 3, 9], [-42, -1, 13]] },
+    { mat: stationMats.warmGlow, spd: 0.026, pts: [[24, 5, -46], [31, 2, -26], [19, 0, -9], [14, 7, -30]] },
+    { mat: stationMats.hazard, spd: 0.022, pts: [[-26, -8, 22], [-12, -2, 19], [2, 5, 17], [-15, -9, 26]] }
+  ].map((d, i) => {
+    const mesh = makeShuttle(d.mat);
+    stationRoot.add(mesh);
+    return {
+      mesh,
+      spd: d.spd,
+      ph: i * 0.17,
+      curve: new THREE.CatmullRomCurve3(d.pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), true, "centripetal")
+    };
+  });
+
+  // --- 7H-12. Eighteen more Minecraft astronauts staffing the new zones ---
+  const xAstros = [];
+  function addAstro(accent, x, y, z, ry, mode, opts = {}) {
+    const a = createMinecraftAstronaut(accent, XMC);
+    a.root.position.set(x, y, z);
+    a.root.rotation.y = ry;
+    stationRoot.add(a.root);
+    xAstros.push(Object.assign({ a, mode, x, y, z, ph: Math.random() * 6.28 }, opts));
+    return a;
+  }
+  function giveTorch(a) {
+    addMeshBlk(a.rightArm, 0.12, 0.12, 0.48, 0, -0.4, 0.24, stationMats.dark);
+    addMeshBlk(a.rightArm, 0.1, 0.1, 0.12, 0, -0.4, 0.5, stationMats.warmGlow);
+  }
+  function giveTablet(a) {
+    addMeshBlk(a.leftArm, 0.36, 0.24, 0.05, 0.04, -0.38, 0.22, stationMats.cyanGlow);
+  }
+  function giveCargo(a, mat) {
+    a.leftArm.rotation.x = -1.25;
+    a.rightArm.rotation.x = -1.25;
+    addMeshBlk(a.root, 0.4, 0.4, 0.4, 0, 0.22, 0.44, mat);
+  }
+
+  // Biodome farmers & botanist
+  addAstro("#84cc16", BX - 1, -1.78, 1.7, 0, "walkX", { amp: 3.6, spd: 0.4 });
+  giveCargo(addAstro("#facc15", BX + 1, -1.78, -1.7, 0, "walkX", { amp: 3.2, spd: 0.47, carry: true }), stationMats.crate);
+  giveTablet(addAstro("#22d3ee", BX - 2.8, -1.54, 3.4, 0.4, "scan"));
+  // Foundry crew
+  giveCargo(addAstro("#f97316", FX - 1, -1.94, 0.95, 0, "walkX", { amp: 3.0, spd: 0.5, carry: true }), stationMats.gold);
+  giveTablet(addAstro("#fbbf24", FX + 4.5, -1.94, -0.6, -0.8, "scan"));
+  // Shipyard welding crew + supervisor
+  giveTorch(addAstro("#ff6b35", 46.8, -12.4, 3.0, Math.PI, "weld"));
+  giveTorch(addAstro("#fb923c", 49.3, -10.4, 1.4, Math.PI, "weld"));
+  giveTorch(addAstro("#f59e0b", 42.6, -14.7, 2.75, Math.PI, "weld"));
+  giveTorch(addAstro("#ef4444", 51.3, -12.2, -2.4, 0, "weld"));
+  giveTablet(addAstro("#38bdf8", 44.2, -8.0, 4.6, -2.6, "float"));
+  // Spaceport deck crew
+  [1.15, 2.35].forEach((a, i) => {
+    const astro = addAstro(
+      i === 0 ? "#38bdf8" : "#a78bfa",
+      SPX + Math.cos(a) * 6.2,
+      -10.74,
+      SPZ + Math.sin(a) * 6.2,
+      Math.atan2(Math.cos(a), Math.sin(a)),
+      i === 0 ? "wave" : "scan"
+    );
+    if (i === 0) {
+      addMeshBlk(astro.leftArm, 0.09, 0.44, 0.09, 0, -0.6, 0.1, stationMats.warmGlow);
+      addMeshBlk(astro.rightArm, 0.09, 0.44, 0.09, 0, -0.6, 0.1, stationMats.warmGlow);
+    } else {
+      giveTablet(astro);
+    }
+  });
+  // Telescope technician
+  giveTablet(addAstro("#e879f9", TX - 2.0, -3.54, TZ + 1.6, 2.4, "scan"));
+  // Tower B ring EVA crew
+  addAstro("#60a5fa", TBX + 5.6, 9.6, 5.8, -0.7, "float");
+  addAstro("#34d399", TBX - 4.5, 3.8, 6.4, 0.8, "float");
+  // Spine patrollers on the extended catwalks
+  addAstro("#2dd4bf", 44, -2.92, 0.45, 0, "walkX", { amp: 6.0, spd: 0.26 });
+  addAstro("#c084fc", -49.2, -2.92, -0.45, 0, "walkX", { amp: 2.2, spd: 0.42 });
+  addAstro("#fde047", TX + 0.55, -2.92, -20, 0, "walkZ", { amp: 6.0, spd: 0.3 });
+
+  // --- Per-frame update for every expansion system ---
+  const xTmpV2 = new THREE.Vector3();
+  const expansionUpdate = (t, dt) => {
+    ringB.rotation.y = -t * 0.09;
+    scopeTurret.rotation.y = -0.66 + Math.sin(t * 0.07) * 0.14;
+    scope.rotation.x = 0.24 + Math.sin(t * 0.11) * 0.04;
+
+    const flick = 0.5 + 0.5 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1.3);
+    stationMats.lava.emissiveIntensity = 1.35 + flick * 0.6;
+    stationMats.furnace.emissiveIntensity = 1.15 + flick * 0.55;
+    foundryLight.intensity = 2.0 + flick * 0.8;
+    stationMats.growLight.emissiveIntensity = 1.3 + Math.sin(t * 0.8) * 0.2;
+
+    for (let i = 0; i < ORE_COUNT; i++) {
+      const u = (t * 0.8 + i * (8.8 / ORE_COUNT)) % 8.8;
+      xDummy.position.set(FX - 4.4 + u, -1.9, 3.6);
+      xDummy.rotation.set(0, 0, 0);
+      xDummy.scale.setScalar(0.36);
+      xDummy.updateMatrix();
+      oreMesh.setMatrixAt(i, xDummy.matrix);
+    }
+    oreMesh.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < xSparks.length; i++) {
+      const s = xSparks[i];
+      s.life += dt;
+      if (s.life >= s.max) xResetSpark(s);
+      else s.p.addScaledVector(s.v, dt);
+      xDummy.position.copy(s.p);
+      xDummy.rotation.set(0, 0, 0);
+      xDummy.scale.setScalar(Math.max(0.001, 0.15 * (1.0 - s.life / s.max)));
+      xDummy.updateMatrix();
+      xSparkMesh.setMatrixAt(i, xDummy.matrix);
+    }
+    xSparkMesh.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < chaserX.length; i++) {
+      const f = (((Math.abs(chaserX[i]) * 0.045 - t * 0.5) % 1) + 1) % 1;
+      const b = f < 0.07 ? 1.0 : 0.14;
+      if (chaserZ[i] > 0) xTmpCol.setRGB(0.35 * b, 0.9 * b, 1.0 * b);
+      else xTmpCol.setRGB(1.0 * b, 0.72 * b, 0.35 * b);
+      chaser.setColorAt(i, xTmpCol);
+    }
+    chaser.instanceColor.needsUpdate = true;
+
+    xBeacons.forEach((b, i) => {
+      const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 2.9 + i * 1.7), 3.0);
+      b.material.emissiveIntensity = 0.35 + pulse * 2.4;
+    });
+
+    stationRoot.updateMatrixWorld();
+    xShuttles.forEach((s) => {
+      const u = (((t * s.spd + s.ph) % 1) + 1) % 1;
+      s.curve.getPointAt(u, xTmpV);
+      s.mesh.position.copy(xTmpV);
+      s.curve.getPointAt((u + 0.012) % 1, xTmpV2);
+      stationRoot.localToWorld(xTmpV2);
+      s.mesh.lookAt(xTmpV2);
+    });
+
+    for (let i = 0; i < xAstros.length; i++) {
+      const o = xAstros[i];
+      const a = o.a;
+      if (o.mode === "walkX" || o.mode === "walkZ") {
+        const s = Math.sin(t * o.spd + o.ph);
+        const c = Math.cos(t * o.spd + o.ph);
+        if (o.mode === "walkX") {
+          a.root.position.x = o.x + s * o.amp;
+          a.root.rotation.y = c >= 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+        } else {
+          a.root.position.z = o.z + s * o.amp;
+          a.root.rotation.y = c >= 0 ? 0 : Math.PI;
+        }
+        const sw = Math.sin(t * 5.4 + o.ph);
+        a.leftLeg.rotation.x = sw * 0.5;
+        a.rightLeg.rotation.x = -sw * 0.5;
+        if (!o.carry) {
+          a.leftArm.rotation.x = -sw * 0.4;
+          a.rightArm.rotation.x = sw * 0.4;
+        }
+      } else if (o.mode === "float") {
+        a.root.position.y = o.y + Math.sin(t * 1.05 + o.ph) * 0.3;
+        a.leftLeg.rotation.x = Math.sin(t * 2.0 + o.ph) * 0.28;
+        a.rightLeg.rotation.x = -a.leftLeg.rotation.x;
+        a.rightArm.rotation.z = -0.3 + Math.sin(t * 1.7 + o.ph) * 0.2;
+      } else if (o.mode === "weld") {
+        a.rightArm.rotation.x = -1.05 + Math.sin(t * 8.4 + o.ph) * 0.16;
+        a.root.position.y = o.y + Math.sin(t * 1.4 + o.ph) * 0.08;
+      } else if (o.mode === "wave") {
+        a.leftArm.rotation.z = 2.4 + Math.sin(t * 4.3 + o.ph) * 0.45;
+        a.rightArm.rotation.z = -a.leftArm.rotation.z;
+      } else {
+        a.head.rotation.y = Math.sin(t * 0.6 + o.ph) * 0.35;
+        a.leftArm.rotation.x = -0.9 + Math.sin(t * 1.8 + o.ph) * 0.08;
+      }
+    }
+  };
+
   mainBatch.flushInto(stationRoot);
 
   // --- 7G. Blinking Aviation Warning Beacons across the Megastructure ---
@@ -1433,25 +2194,34 @@
      9. Interactive Orbit + Zoom Camera (Epic Wide Framing Showing Full 52-Unit Megastructure!)
      ========================================================================== */
   const camState = {
-    yaw: -0.14,
+    yaw: -0.04,
     pitch: 0.14,
-    distance: 71.0,
-    targetYaw: -0.14,
+    distance: 122.0,
+    targetYaw: -0.04,
     targetPitch: 0.14,
-    targetDistance: 71.0,
+    targetDistance: 122.0,
     dragging: false,
     lastX: 0,
     lastY: 0,
     pointerNx: 0,
     pointerNy: 0
   };
-  const camLookAt = new THREE.Vector3(-4.2, -0.6, -7.0);
+  const camLookAt = new THREE.Vector3(-14.0, -1.0, 0.0);
 
   canvas.addEventListener("pointerdown", (e) => {
     camState.dragging = true;
+    // Right-drag or Shift+drag pans the view so the far wings of the station can be inspected up close
+    camState.panning = e.button === 2 || e.shiftKey;
     camState.lastX = e.clientX;
     camState.lastY = e.clientY;
     canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas.addEventListener("dblclick", () => {
+    camLookAt.set(-14.0, -1.0, 0.0);
+    camState.targetYaw = -0.04;
+    camState.targetPitch = 0.14;
+    camState.targetDistance = 122.0;
   });
 
   window.addEventListener("pointermove", (e) => {
@@ -1462,6 +2232,14 @@
     const dy = e.clientY - camState.lastY;
     camState.lastX = e.clientX;
     camState.lastY = e.clientY;
+    if (camState.panning) {
+      const k = camState.distance * 0.0013;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      camLookAt.x = clamp(camLookAt.x - Math.cos(camState.yaw) * dx * k, -62, 52);
+      camLookAt.z = clamp(camLookAt.z + Math.sin(camState.yaw) * dx * k, -45, 32);
+      camLookAt.y = clamp(camLookAt.y + dy * k, -20, 24);
+      return;
+    }
     camState.targetYaw = Math.max(-1.05, Math.min(1.05, camState.targetYaw - dx * 0.0045));
     camState.targetPitch = Math.max(-0.46, Math.min(0.60, camState.targetPitch + dy * 0.004));
   });
@@ -1474,7 +2252,7 @@
     "wheel",
     (e) => {
       e.preventDefault();
-      camState.targetDistance = Math.max(14.0, Math.min(88.0, camState.targetDistance + e.deltaY * 0.022));
+      camState.targetDistance = Math.max(14.0, Math.min(200.0, camState.targetDistance + e.deltaY * 0.04));
     },
     { passive: false }
   );
@@ -1486,8 +2264,8 @@
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    if (w < 768 && camState.targetDistance < 74) {
-      camState.targetDistance = 76;
+    if (w < 768 && camState.targetDistance < 170) {
+      camState.targetDistance = 175;
     }
   }
   onResize();
@@ -1539,9 +2317,9 @@
         const z1 = ly * pitchSin + lz * pitchCos;
         const x2 = lx * tiltCos - y1 * tiltSin;
         const y2 = lx * tiltSin + y1 * tiltCos;
-        posArr[i * 3] = BH_POS.x + x2;
-        posArr[i * 3 + 1] = BH_POS.y + y2;
-        posArr[i * 3 + 2] = BH_POS.z + z1;
+        posArr[i * 3] = BH_POS.x + x2 * BH_SCALE;
+        posArr[i * 3 + 1] = BH_POS.y + y2 * BH_SCALE;
+        posArr[i * 3 + 2] = BH_POS.z + z1 * BH_SCALE;
       }
     }
     dustGeo.attributes.position.needsUpdate = true;
@@ -1680,6 +2458,8 @@
       );
       d.mesh.rotation.y = -a + (d.spd > 0 ? Math.PI * 0.5 : -Math.PI * 0.5);
     });
+
+    expansionUpdate(simTime, dt);
 
     // 5) Smooth Camera Orbit & Parallax
     const idleYaw = camState.dragging ? 0 : camState.pointerNx * 0.07 + Math.sin(simTime * 0.10) * 0.03;

@@ -10,10 +10,12 @@
     Boolean(window.chrome && window.chrome.webview);
 
   const hud = document.getElementById("game-hud");
+  const bgLayer = document.getElementById("cosmic-bg-layer");
   const data = window.SITE_DATA;
   if (isDesktopWallpaper || !hud || !data) return;
 
-  // Reveal fixed game start screen only in web browsers / GitHub Pages
+  // Reveal fixed background "陌上" + game start menu only in web browsers / GitHub Pages
+  if (bgLayer) bgLayer.hidden = false;
   hud.hidden = false;
 
   // Non-blocking sci-fi display font load (never blocks initial paint or runs on desktop wallpaper)

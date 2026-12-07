@@ -21,18 +21,26 @@
   const canvas = document.getElementById("scene-canvas");
   if (!canvas || typeof window.THREE === "undefined") return;
 
+  const isDesktopWallpaper =
+    window.location.hostname === "moshang.local" ||
+    Boolean(window.chrome && window.chrome.webview);
+
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
-    alpha: false,
+    alpha: !isDesktopWallpaper,
+    premultipliedAlpha: true,
     powerPreference: "high-performance"
   });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
   renderer.outputEncoding = THREE.sRGBEncoding;
+  if (!isDesktopWallpaper) {
+    renderer.setClearColor(0x000000, 0);
+  }
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x03050c);
+  scene.background = isDesktopWallpaper ? new THREE.Color(0x03050c) : null;
   scene.fog = new THREE.FogExp2(0x040711, 0.0026);
 
   const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.25, 900);
@@ -570,7 +578,12 @@
     uniforms: lensingUniforms,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     side: THREE.DoubleSide,
     vertexShader: `
       varying vec2 vUv;
@@ -686,7 +699,9 @@
                  + colIvory * ringLum;
 
         float quadFade = pow(smoothstep(0.985, 0.30, r), 1.8);
-        gl_FragColor = vec4(col * quadFade, 1.0);
+        vec3 outCol = col * quadFade;
+        float outAlpha = clamp(max(outCol.r, max(outCol.g, outCol.b)), 0.0, 1.0);
+        gl_FragColor = vec4(outCol, outAlpha);
       }
     `
   });
@@ -714,7 +729,12 @@
       },
       transparent: true,
       depthWrite: false,
-      blending: cfg.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      blending: cfg.additive ? THREE.CustomBlending : THREE.NormalBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneFactor,
+      blendSrcAlpha: THREE.SrcAlphaFactor,
+      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       side: THREE.DoubleSide,
       vertexShader: `
         varying vec2 vLocalPos;

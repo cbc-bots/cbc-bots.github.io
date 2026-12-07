@@ -8,6 +8,12 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <!-- Deepest Fixed Cosmic Backdrop Layer (BEHIND the 3D Black Hole & Space Station, Web ONLY!) -->
+  <div id="cosmic-bg-layer" class="cosmic-bg-layer" aria-hidden="true" hidden>
+    <div class="cosmic-bg-glow"></div>
+    <div class="cosmic-bg-wordmark">陌上</div>
+  </div>
+
   <canvas id="scene-canvas" class="scene-canvas"></canvas>
 
   <!-- Only shown inside HorizonWallpaper interactive mode; hidden in normal browser & wallpaper mode -->
@@ -32,14 +38,13 @@
   <div id="game-hud" class="game-hud" hidden>
     <div class="hud-vignette" aria-hidden="true"></div>
 
-    <!-- Fixed Title + Vertical Long-Bar Menu -->
+    <!-- Fixed Left Game Start-Menu Column (Giant "陌上" now lives in the deep background behind the 3D scene!) -->
     <main class="start-screen" id="start-screen">
       <header class="title-block">
         <div class="title-kicker">
           <span class="kicker-line" aria-hidden="true"></span>
-          <span>EVENT HORIZON // ORBITAL STATION</span>
+          <span>MOSHANG // EVENT HORIZON</span>
         </div>
-        <h1 class="game-title" data-text="陌上">陌上</h1>
         <p class="title-sub">笼中鸟　井中雀</p>
       </header>
 
